@@ -1,6 +1,9 @@
 package com.exciting.vvue.memory;
 
 import static com.exciting.vvue.auth.oauth.model.OAuthProvider.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -13,9 +16,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +33,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -41,7 +44,11 @@ import com.exciting.vvue.auth.model.dto.AuthRes;
 import com.exciting.vvue.auth.oauth.model.dto.SocialUserDto;
 import com.exciting.vvue.memory.model.dto.req.MemoryAddReqDto;
 import com.exciting.vvue.memory.model.dto.req.PlaceMemoryReqDto;
+import com.exciting.vvue.memory.model.dto.res.MemoryResDto;
+import com.exciting.vvue.memory.model.dto.res.PlaceCommentResDto;
+import com.exciting.vvue.memory.model.dto.res.PlaceMemoryResDto;
 import com.exciting.vvue.memory.model.dto.res.ScheduleResDto;
+import com.exciting.vvue.memory.model.dto.res.UserMemoryResDto;
 import com.exciting.vvue.place.model.dto.PlaceReqDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -97,18 +104,37 @@ public class MemoryTest {
 
 	@Test
 	void 추억작성_테스트() throws Exception {
-		AuthRes user1 = authed.get(1L);
 
+		MemoryAddReqDto reqDto = prepareReqMemory(1L, 0, 0);
+
+		addMemoryTest(1L, reqDto);
+
+		MemoryResDto resDto = getMemoryTest(1L, 1L);
+		assertAll(
+			() -> {
+				assertThat(resDto.getScheduleInfo().getName()).isEqualTo(reqDto.getScheduleName());
+				assertThat(resDto.getScheduleInfo().getDate()).isEqualTo(reqDto.getScheduleDate());
+			}
+		);
+
+
+	}
+
+	MemoryAddReqDto prepareReqMemory(Long pictureId, int placeIdx, int scheduleIdx) {
 		List<PlaceMemoryReqDto> placeMemories1 = new ArrayList<>();
 		placeMemories1.add(new PlaceMemoryReqDto(
-			places.get(0),
+			places.get(placeIdx),
 			5.0f,
-			 "유저1_장소_커멘트",
+			"유저1_장소_커멘트",
 			List.of(1L, 2L, 3L)
 		));
 
-		ScheduleResDto schedule = completed.get(0);
-		MemoryAddReqDto user1Req = new MemoryAddReqDto(schedule.getId(), schedule.getName(), schedule.getDate(), "커멘트1", 1L, placeMemories1);
+		ScheduleResDto schedule = completed.get(scheduleIdx);
+		return new MemoryAddReqDto(schedule.getId(), schedule.getName(), schedule.getDate(), "커멘트1", pictureId, placeMemories1);
+	}
+
+	void addMemoryTest(Long userId, MemoryAddReqDto user1Req) throws Exception {
+		AuthRes user1 = authed.get(userId);
 
 		ResultActions resultActions = mockMvc.perform(post("/memory")
 			.contentType("application/json")
@@ -119,6 +145,61 @@ public class MemoryTest {
 	}
 
 
+	MemoryResDto getMemoryTest(Long memoryId, Long userId) throws Exception {
+		AuthRes user1 = authed.get(userId);
+
+		ResultActions resultActions = mockMvc.perform(get("/memory/" + memoryId)
+			.header("Authorization", user1.getAccessToken())
+		);
+
+		// 응답을 DTO로 변환
+		String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
+		MemoryResDto memoryResDto = objectMapper.readValue(jsonResponse, MemoryResDto.class);
+
+		// DTO 필드 값 검증
+		assertThat(memoryResDto).isNotNull();
+		assertThat(memoryId).isEqualTo(memoryResDto.getId()); // MemoryResDto의 id 검증
+
+		// ScheduleInfo 검증
+		assertThat(memoryResDto.getScheduleInfo()).isNotNull();
+		assertThat(memoryResDto.getScheduleInfo().getId()).isNotNull();
+		assertThat(memoryResDto.getScheduleInfo().getName()).isNotNull();
+		assertThat(memoryResDto.getScheduleInfo().getDate()).isNotNull();
+
+		// userMemories 검증
+		assertThat(memoryResDto.getUserMemories()).isNotNull();
+		assertThat(memoryResDto.getUserMemories().isEmpty()).isFalse();
+
+		UserMemoryResDto userMemoryResDto = memoryResDto.getUserMemories().get(0);
+		assertThat(userMemoryResDto.getId()).isNotNull();
+		assertThat(userMemoryResDto.getComment()).isNotNull();
+		assertThat(userMemoryResDto.getPicture()).isNotNull();
+		assertThat(userMemoryResDto.getUser()).isNotNull();
+		assertThat(userMemoryResDto.getUser().getId()).isNotNull();
+		assertThat(userMemoryResDto.getUser().getNickname()).isNotNull();
+		assertThat(userMemoryResDto.getUser().getPicture()).isNotNull();
+
+		// placeMemories 검증
+		assertThat(memoryResDto.getPlaceMemories()).isNotNull();
+		assertThat(memoryResDto.getPlaceMemories().isEmpty()).isFalse();
+
+		PlaceMemoryResDto placeMemoryResDto = memoryResDto.getPlaceMemories().get(0);
+		assertThat(placeMemoryResDto.getPlace()).isNotNull();
+		assertThat(placeMemoryResDto.getAllRating()).isNotNull();
+		assertThat(placeMemoryResDto.getPictures()).isNotNull();
+		assertThat(placeMemoryResDto.getPictures().isEmpty()).isFalse();
+		assertThat(placeMemoryResDto.getComments()).isNotNull();
+
+		PlaceCommentResDto placeCommentResDto = placeMemoryResDto.getComments().get(0);
+		assertThat(placeCommentResDto.getId()).isNotNull();
+		assertThat(placeCommentResDto.getRating()).isNotNull();
+		assertThat(placeCommentResDto.getComment()).isNotNull();
+		assertThat(placeCommentResDto.getUser()).isNotNull();
+		assertThat(placeCommentResDto.getUser().getId()).isNotNull();
+		assertThat(placeCommentResDto.getUser().getNickname()).isNotNull();
+		assertThat(placeCommentResDto.getUser().getPicture()).isNotNull();
+		return memoryResDto;
+	}
 
 	void setupDatabase() throws IOException {
 		String sqlFilePath = "src/test/resources/sql/regist_data.sql";
