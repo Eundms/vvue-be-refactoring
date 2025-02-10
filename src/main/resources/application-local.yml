@@ -32,6 +32,14 @@ custom:
   jwt:
     secret: ${LOCAL_JWT_SECRET}
 
+cloud:
+  gcp:
+    firebase:
+      service-account-path: firebase-service-account.json
+  aws:
+    cloudfront :
+      private-key-path : private_key.pem
+
 logging:
   level:
     com.exciting.vvue: INFO
