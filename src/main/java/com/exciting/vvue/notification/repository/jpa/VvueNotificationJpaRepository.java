@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface VvueNotificationJpaRepository extends JpaRepository<VvueNotification, Long> {
 
+  @Query("select coalesce(max(n.id), 0) from VvueNotification n where n.receiverId = :userId")
+  long latestId(Long userId);
+
   @Query("select vn from VvueNotification vn where vn.receiverId=:userId")
   List<VvueNotification> findByReceiverId(Long userId);
 

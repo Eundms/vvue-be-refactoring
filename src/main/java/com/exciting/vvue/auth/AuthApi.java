@@ -1,6 +1,5 @@
 package com.exciting.vvue.auth;
 
-import com.exciting.vvue.auth.dto.req.SocialUserReqDto;
 import com.exciting.vvue.auth.dto.res.AuthResDto;
 import com.exciting.vvue.auth.jwt.exception.InvalidTokenException;
 import com.exciting.vvue.auth.jwt.model.JwtDto;
@@ -8,7 +7,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 public interface AuthApi {
@@ -20,7 +18,7 @@ public interface AuthApi {
       @ApiResponse(responseCode = "500", description = "서버 에러")
   })
   AuthResDto loginOrRegister(
-      @RequestBody SocialUserReqDto socialUserReqDto,
+      @RequestHeader(value = "Authorization", required = false) String authorization,
       HttpServletResponse response);
 
   @Operation(summary = "accessToken 재발급", description = "refresh-token 헤더로 accessToken 재발급")

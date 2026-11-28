@@ -20,6 +20,9 @@ public class AmazonS3Config {
   @Value("${cloud.aws.region.static}")
   private String region;
 
+  @Value("${storage.endpoint:}")
+  private String endpoint;
+
   @Bean
   public S3Client s3Client() {
     AwsBasicCredentials awsCreds = AwsBasicCredentials.create(
@@ -27,7 +30,11 @@ public class AmazonS3Config {
         secretKey
     );
 
-    return S3Client.builder()
+    var builder = S3Client.builder();
+    if (!endpoint.isBlank()) {
+      builder.endpointOverride(java.net.URI.create(endpoint)).forcePathStyle(true);
+    }
+    return builder
         .region(Region.of(region))
         .credentialsProvider(StaticCredentialsProvider.create(awsCreds))
         .build();

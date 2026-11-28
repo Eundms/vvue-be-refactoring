@@ -1,13 +1,11 @@
 package com.exciting.vvue.auth;
 
-import com.exciting.vvue.auth.dto.OAuthUserInfoDto;
-import com.exciting.vvue.auth.dto.req.SocialUserReqDto;
 import com.exciting.vvue.auth.dto.res.AuthResDto;
 import com.exciting.vvue.auth.jwt.exception.InvalidTokenException;
 import com.exciting.vvue.auth.jwt.model.JwtDto;
 import com.exciting.vvue.auth.model.Auth;
 import com.exciting.vvue.auth.model.OAuthUserInfo;
-import com.exciting.vvue.auth.model.OAuthUserInfoFactory;
+import com.exciting.vvue.auth.service.KeycloakVerifier;
 import com.exciting.vvue.auth.service.OAuthUserRegistrationService;
 import com.exciting.vvue.common.annotation.NoAuth;
 import com.exciting.vvue.landing.LandingService;
@@ -21,7 +19,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,22 +32,15 @@ public class AuthController implements AuthApi {
   private final AuthService authService;
   private final LandingService landingService;
   private final CloudFrontService cloudFrontService;
-  private final OAuthUserInfoFactory oauthUserInfoFactory;
+  private final KeycloakVerifier keycloak;
   private final OAuthUserRegistrationService oAuthUserRegistrationService;
 
   @NoAuth
   @PostMapping
   @Override
-  public AuthResDto loginOrRegister(@RequestBody SocialUserReqDto socialUserReqDto,
+  public AuthResDto loginOrRegister(@RequestHeader(value = "Authorization", required = false) String authorization,
       HttpServletResponse response) {
-    OAuthUserInfoDto userInitialInfo = OAuthUserInfoDto.builder()
-        .email(socialUserReqDto.getEmail())
-        .providerId(socialUserReqDto.getProviderId())
-        .provider(socialUserReqDto.getProvider().getProviderName())
-        .nickName(socialUserReqDto.getNickname())
-        .build();
-
-    OAuthUserInfo oauthUser = oauthUserInfoFactory.create(userInitialInfo);
+    OAuthUserInfo oauthUser = keycloak.verify(authorization);
 
     User saved = oAuthUserRegistrationService.registerIfNotExists(oauthUser);
 

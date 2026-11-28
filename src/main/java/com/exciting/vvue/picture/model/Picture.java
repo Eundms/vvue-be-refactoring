@@ -29,6 +29,18 @@ public class Picture {
   private AccessLevel accessLevel;
   private boolean isDeleted;
 
+  public String getUrl() {
+    return isLocalObject() ? "/back/api/pictures/content/" + id : url;
+  }
+
+  public boolean isLocalObject() {
+    return url != null && url.startsWith("image/");
+  }
+
+  public String objectKey() {
+    return url;
+  }
+
   @Builder
   public Picture(Long id, String url, AccessLevel accessLevel, boolean isDeleted) {
     this.id = id;

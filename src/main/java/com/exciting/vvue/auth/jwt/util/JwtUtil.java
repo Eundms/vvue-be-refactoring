@@ -19,7 +19,12 @@ import org.springframework.util.StringUtils;
 public class JwtUtil {
 
   private final String ISSUER = "vvue-auth";
-  private final Key key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+  private final Key key;
+
+  public JwtUtil(@org.springframework.beans.factory.annotation.Value("${vvue.jwt.key:}") String encodedKey) {
+    key = encodedKey.isBlank() ? Keys.secretKeyFor(SignatureAlgorithm.HS256)
+        : Keys.hmacShaKeyFor(java.util.Base64.getDecoder().decode(encodedKey));
+  }
 
   public String generateToken(String subject, Map<String, Object> claims, long expiration) {
     return "Bearer " + createToken(claims, subject, expiration);

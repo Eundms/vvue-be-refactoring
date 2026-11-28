@@ -12,10 +12,10 @@ public enum EventType {
   SCHEDULE_DELETED(NotificationType.SCHEDULE, "DELETE", "PEER",
       "일정 삭제", "일정이 삭제되었어요"),
   SCHEDULE_REMIND(NotificationType.SCHEDULE, "REMIND", "BOTH",
-      "일정 알림!", "일정(%s)이 %일 남았어요"),
+      "일정 알림!", "일정(%s)이 %s일 남았어요"),
   BIRTH_REMIND(NotificationType.BIRTH, "REMIND", "PEER",
       "일정 알림!", "배우자의 생일이 %s일 남았어요\n다른 사람들은 이런 곳을 좋아한데요"),
-  WEDDING_REMIND(NotificationType.BIRTH, "REMIND", "BOTH",
+  WEDDING_REMIND(NotificationType.MARRIED, "REMIND", "BOTH",
       "일정 알림!", "결혼 기념일이 %s일 남았어요\n다른 사람들은 이런 곳을 좋아한데요"),
   ;
 

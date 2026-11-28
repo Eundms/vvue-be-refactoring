@@ -1,18 +1,17 @@
 package com.exciting.vvue.notification;
 
 import com.exciting.vvue.auth.AuthContext;
-import com.exciting.vvue.common.exception.ErrorCode;
-import com.exciting.vvue.common.exception.VvueException;
+import java.io.IOException;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import com.exciting.vvue.notification.dto.NotReadNotificationDto;
-import com.exciting.vvue.notification.dto.SubscribeReqDto;
-import com.exciting.vvue.notification.dto.UnsubscribeResDto;
 import com.exciting.vvue.notification.dto.VvueNotificationListDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,23 +37,15 @@ public class NotificationController implements NotificationApi {
     return notificationService.getUnReadNotificationBy(userId);
   }
 
-  @PostMapping("/subscribe")
-  @Override
-  public void subscribe(@RequestBody SubscribeReqDto subscribeReqDto) {
-    if (subscribeReqDto == null || subscribeReqDto.getFirebaseToken() == null
-        || subscribeReqDto.getFirebaseToken().isBlank()) {
-      throw new VvueException(ErrorCode.BAD_REQUEST);
-    }
-    Long userId = AuthContext.getUserId();
-    notificationService.subscribe(userId, subscribeReqDto.getFirebaseToken());
-  }
+  private final NotificationStreams streams;
 
-  @PostMapping("/unsubscribe")
-  @Override
-  public UnsubscribeResDto unsubscribe(@RequestBody SubscribeReqDto subscribeReqDto) {
+  @GetMapping(value = "/stream", produces = "text/event-stream")
+  public SseEmitter stream(HttpServletResponse response) throws IOException {
     Long userId = AuthContext.getUserId();
-    boolean result = notificationService.unsubscribe(userId, subscribeReqDto.getFirebaseToken());
-    return UnsubscribeResDto.of(result);
+    if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader("X-Accel-Buffering", "no");
+    return streams.open(userId);
   }
 
   @GetMapping("/all-read")

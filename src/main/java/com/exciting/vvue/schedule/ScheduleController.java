@@ -1,6 +1,7 @@
 package com.exciting.vvue.schedule;
 
 import static com.exciting.vvue.notification.model.EventType.SCHEDULE_CREATE;
+import static com.exciting.vvue.notification.model.EventType.SCHEDULE_DELETED;
 import static com.exciting.vvue.notification.model.EventType.SCHEDULE_UPDATED;
 
 import com.exciting.vvue.common.annotation.AuthenticatedMarried;
@@ -22,6 +23,7 @@ import com.exciting.vvue.schedule.dto.res.ScheduleListResDto;
 import com.exciting.vvue.schedule.dto.res.ScheduleResDto;
 import com.exciting.vvue.schedule.model.Schedule;
 import jakarta.validation.Valid;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -61,6 +63,7 @@ public class ScheduleController implements ScheduleApi {
 
   @PostMapping
   @Override
+  @Transactional
   public ScheduleIdResDto add(
       @RequestBody ScheduleReqDto scheduleReqDto,
       @AuthenticatedUser Long userId,
@@ -69,7 +72,7 @@ public class ScheduleController implements ScheduleApi {
     Schedule schedule = scheduleService.addSchedule(married, scheduleReqDto);
 
     Long peerId = married.getPeerId(userId);
-    notificationService.sendByToken(
+    notificationService.send(
         List.of(peerId),
         SCHEDULE_CREATE,
         new String[]{schedule.getScheduleName()},
@@ -88,6 +91,7 @@ public class ScheduleController implements ScheduleApi {
 
   @PutMapping("/{scheduleId}")
   @Override
+  @Transactional
   public ScheduleIdResDto modify(
       @PathVariable("scheduleId") Long scheduleId,
       @RequestBody ScheduleReqDto scheduleReqDto,
@@ -97,7 +101,7 @@ public class ScheduleController implements ScheduleApi {
     Schedule schedule = scheduleService.modifySchedule(married.getId(), scheduleId, scheduleReqDto);
 
     Long peerId = married.getPeerId(userId);
-    notificationService.sendByToken(
+    notificationService.send(
         List.of(peerId),
         SCHEDULE_UPDATED,
         new String[]{schedule.getScheduleName()},
@@ -109,8 +113,10 @@ public class ScheduleController implements ScheduleApi {
 
   @DeleteMapping("/{scheduleId}")
   @Override
+  @Transactional
   public MessageResDto delete(
       @PathVariable("scheduleId") Long scheduleId,
+      @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married) {
 
     if (!scheduleService.existsById(scheduleId)) {
@@ -119,9 +125,9 @@ public class ScheduleController implements ScheduleApi {
 
     scheduleService.deleteSchedule(married.getId(), scheduleId);
 
-    notificationService.sendByToken(
-        List.of(married.getId()),
-        SCHEDULE_UPDATED,
+    notificationService.send(
+        List.of(married.getPeerId(userId)),
+        SCHEDULE_DELETED,
         null,
         null
     );

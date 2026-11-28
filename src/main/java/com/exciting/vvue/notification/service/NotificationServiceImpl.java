@@ -4,17 +4,12 @@ import com.exciting.vvue.notification.NotificationService;
 import com.exciting.vvue.notification.dto.NotReadNotificationDto;
 import com.exciting.vvue.notification.dto.VvueNotificationListDto;
 import com.exciting.vvue.notification.dto.VvueNotificationResDto;
-import com.exciting.vvue.common.exception.ErrorCode;
-import com.exciting.vvue.common.exception.VvueException;
 import com.exciting.vvue.notification.model.EventType;
 import com.exciting.vvue.notification.model.NotificationContent;
-import com.exciting.vvue.notification.model.Subscriber;
 import com.exciting.vvue.notification.model.VvueNotification;
-import com.google.firebase.database.utilities.Pair;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,70 +21,21 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationServiceImpl implements NotificationService {
 
   private final VvueNotificationRepository vvueNotificationRepository;
-  private final SubscriberRepository subscriberRepository;
-
-  private final FirebaseCloudMessageService firebaseCloudMessageService;
 
   @Override
   @Transactional
-  public void subscribe(Long userId, String firebaseToken) {
-    subscriberRepository.saveOrUpdate(userId, firebaseToken);
-  }
-
-
-  @Override
-  public boolean unsubscribe(Long userId, String firebaseToken) {
-    Optional<Subscriber> subscriber = subscriberRepository.findByUserIdAndFirebaseToken(
-        userId, firebaseToken);
-    if (subscriber.isEmpty()) {
-      return false;
-    }
-    subscriberRepository.delete(subscriber.get());
-    return true;
-  }
-
-  public void sendByToken(List<Long> receiverIds, EventType eventType, String[] titleArgs,
-      String[] bodyArgs)
- {
-
-    List<Subscriber> subscribers = subscriberRepository.findByUserIdIn(receiverIds);
-
-    List<CompletableFuture<Pair<Long, String>>> futures = subscribers.stream()
-        .map(subscriber -> {
-          String title = eventType.getTitle();
-          String body = eventType.getBody(bodyArgs);
-
-          return firebaseCloudMessageService
-              .sendNotification(subscriber.getFirebaseToken(), title, body)
-              .thenApply(response -> new Pair<>(subscriber.getUserId(), response));
-        })
-        .toList();
-
-    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-
-    for (CompletableFuture<Pair<Long, String>> future : futures) {
-      try {
-        Pair<Long, String> result = future.get();
-        Long receiverId = result.getFirst();
-        String response = result.getSecond();
-        if (response.contains("Error")) {
-          // TODO : 메시지 다시 보낼 수 있도록 에러 처리
-          throw new VvueException(ErrorCode.NOTIFICATION_FAILED);
-        }
-        vvueNotificationRepository.save(VvueNotification.builder()
-            .notificationType(eventType.getType())
-            .content(NotificationContent.builder()
-                .title(eventType.getTitle(titleArgs))
-                .body(eventType.getBody(bodyArgs))
-                .image(null)
-                .build())
-            .isRead(false)
-            .receiverId(receiverId)
-            .build());
-      } catch (Exception e) {
-        log.error("Error sending notification: ", e);
-        throw new VvueException(ErrorCode.NOTIFICATION_FAILED);
-      }
+  public void send(List<Long> receiverIds, EventType eventType, String[] titleArgs,
+      String[] bodyArgs) {
+    for (Long receiverId : receiverIds.stream().distinct().toList()) {
+      vvueNotificationRepository.save(VvueNotification.builder()
+          .receiverId(receiverId)
+          .notificationType(eventType.getType())
+          .isRead(false)
+          .content(NotificationContent.builder()
+              .title(eventType.getTitle(titleArgs))
+              .body(eventType.getBody(bodyArgs))
+              .build())
+          .build());
     }
   }
 
@@ -101,18 +47,18 @@ public class NotificationServiceImpl implements NotificationService {
         vvueNotificationRepository.findByReceiverId(userId);
     List<VvueNotificationResDto> res = allNotifications
         .stream()
-        .filter(x -> x.getId() > nextCursor)
-        .sorted(Comparator.comparing(VvueNotification::getCreatedAt).reversed())
+        .filter(x -> nextCursor == null || nextCursor < 0 || x.getId() < nextCursor)
+        .sorted(Comparator.comparing(VvueNotification::getId).reversed())
         .limit(size)
         .map(VvueNotificationResDto::from)
         .toList();
     log.debug("[SIZE2]>> " + res.size());
     Optional<VvueNotificationResDto> maxValue = res.stream()
-        .max(Comparator.comparing(VvueNotificationResDto::getId));
+        .min(Comparator.comparing(VvueNotificationResDto::getId));
     Long lastCursorId = maxValue.isEmpty() ? -1 : maxValue.get().getId();
     long nextNotifyCnt = allNotifications
         .stream()
-        .filter(x -> x.getId() > lastCursorId)
+        .filter(x -> x.getId() < lastCursorId)
         .count();
 
     log.debug("[SIZE3] " + res.size());

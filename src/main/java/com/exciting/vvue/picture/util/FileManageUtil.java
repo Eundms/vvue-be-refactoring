@@ -21,6 +21,9 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 @RequiredArgsConstructor
 public class FileManageUtil {
 
+  @Value("${storage.endpoint:}")
+  private String endpoint;
+
   private final S3Client s3Client;
 
   @Value("${cloud.aws.s3.bucket}")
@@ -61,6 +64,7 @@ public class FileManageUtil {
       throw new VvueException(ErrorCode.FILE_UPLOAD_FAILED);
     }
 
+    if (!endpoint.isBlank()) return keyName;
     return CLOUDFRONT_DOMAIN + "/" + keyName;
   }
 

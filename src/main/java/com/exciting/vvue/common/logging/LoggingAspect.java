@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Aspect
-@Component
+@Component("metricsLoggingAspect")
 public class LoggingAspect {
 
   private static final Logger logger = LoggerFactory.getLogger(LoggingAspect.class);
@@ -57,23 +57,16 @@ public class LoggingAspect {
 
     long startTime = System.nanoTime();
 
-    logger.info("[{}] {} started with arguments: {}", requestId, methodName,
-        proceedingJoinPoint.getArgs());
+    logger.info("[{}] {} started", requestId, methodName);
     try {
-      // 실행 시간 기록
-      return timer.recordCallable(() -> {
-        try {
-          return proceedingJoinPoint.proceed();
-        } catch (Throwable e) {
-          throw new RuntimeException(e);
-        }
-      });
+      return proceedingJoinPoint.proceed();
     } catch (Throwable throwable) {
       // 에러 카운트 증가
       errorCounter.increment();
       logger.error("[{}] {} threw exception: {}", requestId, methodName, throwable.getMessage());
       throw throwable;
     } finally {
+      timer.record(System.nanoTime() - startTime, java.util.concurrent.TimeUnit.NANOSECONDS);
       callDepthThreadLocal.set(callDepthThreadLocal.get() - 1);
 
       if (callDepthThreadLocal.get() == 0) {

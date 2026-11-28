@@ -46,17 +46,7 @@ cloud:
       key-pair-id: test-key-pair-id
       domain: test-domain.cloudfront.net
       private-key-path: /tmp/test-private-key.pem
-  gcp:
-    firebase:
-      service-account-path: /tmp/test-service-account.json
 
-auth:
-  google:
-    client-id: test-google-client-id
-    client-secret: test-google-client-secret
-  kakao:
-    client-id: test-kakao-client-id
-    client-secret: test-kakao-client-secret
 
 logging:
   level:

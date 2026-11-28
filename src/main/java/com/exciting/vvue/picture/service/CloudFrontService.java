@@ -30,6 +30,9 @@ public class CloudFrontService {
   @Value("${cloud.aws.cloudfront.private-key-path}")
   private String privateKeyPath;
 
+  @Value("${storage.endpoint:}")
+  private String storageEndpoint;
+
   @Value("${cookie.domain}")
   private String cookieDomain;
 
@@ -37,6 +40,7 @@ public class CloudFrontService {
    * 서명된 쿠키를 생성하는 메서드
    */
   public List<String> generateSignedCookies() {
+    if (!storageEndpoint.isBlank()) return List.of();
     try {
       CloudFrontUtilities utilities = CloudFrontUtilities.create();
 

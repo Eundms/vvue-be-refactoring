@@ -15,11 +15,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.AsyncHandlerInterceptor;
 
 @Slf4j
 @Component
-public class AccessTokenInterceptor implements HandlerInterceptor {
+public class AccessTokenInterceptor implements AsyncHandlerInterceptor {
 
   private final JwtUtil jwtUtil;
   private final UserService userService;
@@ -41,11 +41,17 @@ public class AccessTokenInterceptor implements HandlerInterceptor {
     try {
       validateToken(token);
     } catch (Exception e) {
+      response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
       return false;
     }
     setAuthenticatedUser(request, token);
 
     return true;
+  }
+
+  @Override
+  public void afterConcurrentHandlingStarted(HttpServletRequest request, HttpServletResponse response, Object handler) {
+    AuthContext.clear();
   }
 
   @Override
@@ -85,11 +91,11 @@ public class AccessTokenInterceptor implements HandlerInterceptor {
     }
 
     try {
-      if (!jwtUtil.validateToken(token)) {
-        log.info("validateToken : Invalid Token : {}", token);
+      if (!jwtUtil.validateToken(token) || !"access-token".equals(jwtUtil.extractSubject(token))) {
+
         throw new InvalidTokenException("Token is Invalid");
       }
-      log.info("valid Token : {}", token);
+
     } catch (JwtException e) {
       log.error("Exception Occur Validate Token : {}", token, e);
       throw new InvalidTokenException("Exception Occur Validate Token");

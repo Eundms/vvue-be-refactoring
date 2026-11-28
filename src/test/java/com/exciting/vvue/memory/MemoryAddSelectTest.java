@@ -1,7 +1,10 @@
 package com.exciting.vvue.memory;
 
-import static com.exciting.vvue.auth.model.OAuthProvider.GOOGLE;
-import static com.exciting.vvue.auth.model.OAuthProvider.KAKAO;
+import org.mockito.Mockito;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.exciting.vvue.picture.service.CloudFrontService;
+import com.exciting.vvue.auth.model.OAuthUserInfo;
+import com.exciting.vvue.auth.service.KeycloakVerifier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,7 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.exciting.vvue.auth.dto.req.SocialUserReqDto;
 import com.exciting.vvue.auth.dto.res.AuthResDto;
 import com.exciting.vvue.memory.dto.req.MemoryAddReqDto;
 import com.exciting.vvue.memory.dto.req.PlaceMemoryReqDto;
@@ -39,7 +41,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -52,11 +53,14 @@ import org.testcontainers.utility.DockerImageName;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@TestPropertySource("classpath:application-test.yml")
-@TestPropertySource("classpath:application.yml")
 @AutoConfigureMockMvc
 @Testcontainers
 public class MemoryAddSelectTest {
+
+  @MockitoBean
+  private KeycloakVerifier keycloak;
+  @MockitoBean
+  private CloudFrontService cloudFront;
 
   @Container
   public static final GenericContainer redisContainer =
@@ -74,17 +78,20 @@ public class MemoryAddSelectTest {
   private JdbcTemplate jdbcTemplate;
   @Autowired
   private MockMvc mockMvc;
-  private ObjectMapper objectMapper = new ObjectMapper();
+  @Autowired
+  private ObjectMapper objectMapper;
   private List<PlaceReqDto> places;
   private Map<Long, AuthResDto> authed;
   private List<ScheduleResDto> completed;
 
   @DynamicPropertySource
   static void configureProperties(DynamicPropertyRegistry registry) {
+    registry.add("spring.jpa.hibernate.ddl-auto", () -> "create");
     registry.add("spring.datasource.url", mysqlContainer::getJdbcUrl);
     registry.add("spring.datasource.username", mysqlContainer::getUsername);
     registry.add("spring.datasource.password", mysqlContainer::getPassword);
 
+    registry.add("spring.redis.password", () -> "");
     registry.add("spring.redis.host", redisContainer::getHost);
     registry.add("spring.redis.port", () -> redisContainer.getMappedPort(6379));
   }
@@ -198,7 +205,8 @@ public class MemoryAddSelectTest {
   }
 
   void setupDatabase() throws IOException {
-    String[] sqlFilePath = new String[]{"src/test/resources/sql/1_regist_data.sql",
+    String[] sqlFilePath = new String[]{"src/test/resources/sql/0_picture.sql",
+        "src/test/resources/sql/1_regist_data.sql",
         "src/test/resources/sql/2_marry.sql",
         "src/test/resources/sql/3_update_married.sql",
         "src/test/resources/sql/4_add_default_schedule.sql"
@@ -224,16 +232,13 @@ public class MemoryAddSelectTest {
   }
 
   private AuthResDto sendLoginRequest(Long id) throws Exception {
-    Map<Long, SocialUserReqDto> maps = new HashMap<>();
-    maps.put(1L, new SocialUserReqDto("a@naver.com", "a", KAKAO, "a"));
-    maps.put(2L, new SocialUserReqDto("b@naver.com", "b", GOOGLE, "b"));
-
-    SocialUserReqDto loginReq = maps.get(id);
-
-    ResultActions resultActions = mockMvc.perform(post("/auth")
-        .contentType("application/json")
-        .content(objectMapper.writeValueAsString(loginReq))
-    );
+    var identity = Mockito.mock(OAuthUserInfo.class);
+    String subject = id == 1L ? "a" : "b";
+    Mockito.when(identity.getProvider()).thenReturn("test-realm");
+    Mockito.when(identity.getProviderId()).thenReturn(subject);
+    String authorization = "Bearer fixture-" + subject;
+    Mockito.when(keycloak.verify(authorization)).thenReturn(identity);
+    ResultActions resultActions = mockMvc.perform(post("/auth").header("Authorization", authorization));
 
     resultActions.andExpect(status().isOk())
         .andExpect(jsonPath("$.userId").exists())
@@ -247,13 +252,6 @@ public class MemoryAddSelectTest {
   }
 
   private void setupSchedule() throws IOException {
-
-    String sqlFilePath = "src/test/resources/sql/4_add_default_schedule.sql";
-
-    String sql = Files.lines(Paths.get(sqlFilePath))
-        .collect(Collectors.joining("\n"));
-
-    jdbcTemplate.execute(sql);
 
     completed = List.of(
         new ScheduleResDto(1L, "결혼기념일", LocalDate.parse("2025-01-08")),

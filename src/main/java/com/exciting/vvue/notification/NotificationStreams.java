@@ -1,0 +1,49 @@
+package com.exciting.vvue.notification;
+
+import com.exciting.vvue.notification.repository.jpa.VvueNotificationJpaRepository;
+import java.io.IOException;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+@Service
+@RequiredArgsConstructor
+public class NotificationStreams {
+  private final VvueNotificationJpaRepository inbox;
+  private final Set<Connection> connections = ConcurrentHashMap.newKeySet();
+
+  private record Connection(long userId, SseEmitter emitter) {}
+
+  public SseEmitter open(long userId) throws IOException {
+    SseEmitter emitter = new SseEmitter(60_000L);
+    Connection connection = new Connection(userId, emitter);
+    emitter.onCompletion(() -> connections.remove(connection));
+    emitter.onTimeout(emitter::complete);
+    emitter.onError(error -> connections.remove(connection));
+    send(connection, inbox.latestId(userId));
+    connections.add(connection);
+    return emitter;
+  }
+
+  // Each pod reads the shared inbox only for users connected to that pod.
+  @Scheduled(fixedDelay = 5000)
+  public void refresh() {
+    var latestByUser = new java.util.HashMap<Long, Long>();
+    for (Connection connection : connections) {
+      long latest = latestByUser.computeIfAbsent(connection.userId(), inbox::latestId);
+      try {
+        send(connection, latest);
+      } catch (IOException | IllegalStateException error) {
+        connections.remove(connection);
+        connection.emitter().completeWithError(error);
+      }
+    }
+  }
+
+  private void send(Connection connection, long latest) throws IOException {
+    connection.emitter().send(SseEmitter.event().name("inbox").data(Long.toString(latest)));
+  }
+}

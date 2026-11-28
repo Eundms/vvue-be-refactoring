@@ -38,6 +38,7 @@ public class ScheduledNotification {
           User user2 = schedule.getMarried().getSecond();
 
           eventType = EventType.WEDDING_REMIND;
+          bodyArgs = new String[]{String.valueOf(day)};
           receiverIds.add(user.getId());
           receiverIds.add(user2.getId());
 
@@ -45,7 +46,7 @@ public class ScheduledNotification {
             || schedule.getDateType() == DateType.FEMALEBIRTHDAY) {
 
           User user = schedule.getMarried().getFirst();
-          if (user.getBirthday() != schedule.getScheduleDate()) {
+          if (schedule.getScheduleDate().equals(user.getBirthday())) {
             user = schedule.getMarried().getSecond();
           }
 
@@ -58,10 +59,10 @@ public class ScheduledNotification {
           eventType = EventType.SCHEDULE_REMIND;
           receiverIds.add(schedule.getMarried().getFirst().getId());
           receiverIds.add(schedule.getMarried().getSecond().getId());
-          bodyArgs = new String[]{"" + day};
+          bodyArgs = new String[]{schedule.getScheduleName(), String.valueOf(day)};
 
         }
-        notificationService.sendByToken(receiverIds, eventType, titleArgs, bodyArgs);
+        notificationService.send(receiverIds, eventType, titleArgs, bodyArgs);
       }
     }
 

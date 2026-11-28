@@ -65,7 +65,7 @@ public class Married {
   }
 
   public Long getPeerId(Long userId) {
-    if (this.getSecond().getId() == userId) {
+    if (this.getSecond().getId().equals(userId)) {
       return this.getFirst().getId();
     }
     return this.getSecond().getId();

@@ -86,6 +86,7 @@ public interface ScheduleApi {
   })
   MessageResDto delete(
       @PathVariable("scheduleId") Long scheduleId,
+      @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married);
 
   @Operation(summary = "달력 조회", description = "해당 달의 일정 있는 날짜 리스트를 조회한다.")

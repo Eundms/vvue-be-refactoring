@@ -47,7 +47,7 @@ public class PictureController implements PictureApi {
   public PictureMultiUploadResDto uploadMulti(
       @RequestPart(value = "meta") MetaReqDto meta,
       @RequestPart(value = "pictures", required = false) List<MultipartFile> multipartFiles) {
-    if (multipartFiles.isEmpty()) {
+    if (multipartFiles == null || multipartFiles.isEmpty()) {
       throw new VvueException(ErrorCode.FILE_UPLOAD_FAILED);
     }
 
@@ -129,6 +129,7 @@ public class PictureController implements PictureApi {
       throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
     }
 
+    if (picture.isLocalObject()) return SignedUrlResDto.of(pictureId, picture.getUrl());
     String s3Key = extractS3KeyFromUrl(picture.getUrl());
     String signedUrl = cloudFrontService.generateSignedUrl(s3Key);
 

@@ -7,11 +7,7 @@ import java.util.List;
 
 public interface NotificationService {
 
-  void subscribe(Long userId, String firebaseToken);
-
-  boolean unsubscribe(Long userId, String firebaseToken);
-
-  void sendByToken(List<Long> receiverIds, EventType eventType, String[] titleArgs,
+  void send(List<Long> receiverIds, EventType eventType, String[] titleArgs,
       String[] bodyArgs);
 
   VvueNotificationListDto getAllNotificationBy(Long userId, Long nextCursor, int size);

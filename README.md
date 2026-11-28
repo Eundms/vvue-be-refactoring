@@ -29,9 +29,8 @@
 1. 공통  
 AWS_IAM_ACCESSKEY=;  
 AWS_IAM_SECRETKEY=;  
-GOOGLE_CLIENT_ID=;  
-GOOGLE_CLIENT_SECRET=;  
-KAKAO_CLIENT_SECRET=;  
+KEYCLOAK_ISSUER=http://localhost:18080/identity/realms/vvue
+KEYCLOAK_JWKS=http://localhost:18080/identity/realms/vvue/protocol/openid-connect/certs
 
 2. 로컬  
 1) -Dspring.profiles.active=local 설정  

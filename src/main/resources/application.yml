@@ -19,7 +19,7 @@ cloud:
       accessKey: ${AWS_IAM_ACCESSKEY}       # AWS IAM AccessKey 적기
       secretKey: ${AWS_IAM_SECRETKEY}   # AWS IAM SecretKey 적기
     s3:
-      bucket: vvue-s3    # ex) marryting-gyunny
+      bucket: ${BUCKET_NAME:vvue-s3}    # ex) marryting-gyunny
     region:
       static: us-east-1
     stack:
@@ -28,9 +28,6 @@ cloud:
       key-pair-id: ${CLOUDFRONT_KEY_PAIR_ID}
       domain: ${CLOUDFRONT_DOMAIN}
       private-key-path: ${PRIVATE_KEY_PATH}
-  gcp:
-    firebase:
-      service-account-path: ${GOOGLE_APPLICATION_CREDENTIALS}
 jwt:
   access-token-expiration: 3600000   # 1시간 (밀리초)
   refresh-token-expiration: 36000000 # 10시간 (밀리초)
@@ -39,23 +36,6 @@ married-code:
   length: 8
   max-regenerate-attempts: 10
 
-auth:
-  google:
-    client-id: ${GOOGLE_CLIENT_ID}
-    client-secret: ${GOOGLE_CLIENT_SECRET}
-    scope:
-      - email
-      - profile
-    token-req-url: https://oauth2.googleapis.com
-  kakao:
-    client-id: ${KAKAO_CLIENT_ID}
-    client-secret: ${KAKAO_CLIENT_SECRET}
-    scope:
-      - profile_nickname
-      - profile_image
-      - account_email
-    token-req-url: https://kauth.kakao.com/oauth/token
-    user-info-request-url: https://kapi.kakao.com/v2/user/me
 management:
   endpoints:
     web:
@@ -66,9 +46,9 @@ management:
     health:
       show-details: always
     prometheus:
-      enabled: true
+      access: unrestricted
     metrics:
-      enabled: true
+      access: unrestricted
   metrics:
     export:
       prometheus:
@@ -76,3 +56,6 @@ management:
     tags:
       application: vvue-api
       environment: ${spring.profiles.active:prod}
+keycloak:
+  issuer: ${KEYCLOAK_ISSUER:http://localhost:18080/identity/realms/vvue}
+  jwks: ${KEYCLOAK_JWKS:http://localhost:18080/identity/realms/vvue/protocol/openid-connect/certs}

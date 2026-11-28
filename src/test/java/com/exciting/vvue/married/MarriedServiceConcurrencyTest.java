@@ -23,7 +23,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MySQLContainer;
@@ -34,8 +33,6 @@ import org.testcontainers.utility.DockerImageName;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@TestPropertySource("classpath:application-test.yml")
-@TestPropertySource("classpath:application.yml")
 @Testcontainers
 public class MarriedServiceConcurrencyTest {
 
@@ -64,10 +61,12 @@ public class MarriedServiceConcurrencyTest {
 
   @DynamicPropertySource
   static void configureProperties(DynamicPropertyRegistry registry) {
+    registry.add("spring.jpa.hibernate.ddl-auto", () -> "create");
     registry.add("spring.datasource.url", mysqlContainer::getJdbcUrl);
     registry.add("spring.datasource.username", mysqlContainer::getUsername);
     registry.add("spring.datasource.password", mysqlContainer::getPassword);
 
+    registry.add("spring.redis.password", () -> "");
     registry.add("spring.redis.host", redisContainer::getHost);
     registry.add("spring.redis.port", () -> redisContainer.getMappedPort(6379));
   }
