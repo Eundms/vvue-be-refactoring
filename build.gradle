@@ -10,7 +10,9 @@ group = 'com.exciting'
 version = '0.0.1-SNAPSHOT'
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
 }
 
 dependencyManagement {
@@ -71,9 +73,13 @@ dependencies {
     // eundmsCheckstyle libs.eundms.checkstyle
 }
 
+// The deployment pipelines package the executable Spring Boot JAR.
+tasks.named('jar') {
+    enabled = false
+}
+
 tasks.named('test') {
     useJUnitPlatform()
-    systemProperty 'jdk.jar.disabledAlgorithms', ''
 }
 
 //tasks.register('runEundmsCheckstyle', JavaExec) {
