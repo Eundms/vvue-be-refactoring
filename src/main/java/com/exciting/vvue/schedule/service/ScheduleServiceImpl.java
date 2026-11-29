@@ -120,7 +120,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         scheduleRepository
             .findById(scheduleId)
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
-    if (schedule.getMarried().getId() != marriedId) {
+    if (!schedule.getMarried().getId().equals(marriedId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
     // 받아온 schedule의 일정명, 날짜, 반복 여부를 바꿔준다.
@@ -136,7 +136,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         scheduleRepository
             .findById(scheduleId)
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
-    if (schedule.getMarried().getId() != marriedId) {
+    if (!schedule.getMarried().getId().equals(marriedId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
     scheduleRepository.delete(schedule);
