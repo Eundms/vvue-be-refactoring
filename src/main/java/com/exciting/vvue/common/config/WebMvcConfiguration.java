@@ -44,8 +44,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
         .excludePathPatterns(SWAGGER_URL_PATTERNS)
         .excludePathPatterns(JWT_EXCLUDE_PATTERNS); // 배열로 변환
 
-    registry.addInterceptor(coupleAccess).addPathPatterns("/married/**", "/schedules/**", "/memory/**", "/memory-place/**",
-        "/places/**", "/places-favorite/**", "/notify/**");
+    registry.addInterceptor(coupleAccess).addPathPatterns("/married/**", "/schedules/**", "/memory/**", "/memory-place/**");
 
     registry.addInterceptor(refreshTokenInterceptor)
         .excludePathPatterns(SWAGGER_URL_PATTERNS.toArray(new String[0])) // 배열로 변환
