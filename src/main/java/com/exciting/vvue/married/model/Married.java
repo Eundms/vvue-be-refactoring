@@ -3,6 +3,8 @@ package com.exciting.vvue.married.model;
 import com.exciting.vvue.picture.model.Picture;
 import com.exciting.vvue.user.model.User;
 import java.time.LocalDate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -31,8 +33,10 @@ public class Married {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
+  @JdbcTypeCode(SqlTypes.LOCAL_DATE)
   private LocalDate marriedDay;
   private String homeDayName;
+  @JdbcTypeCode(SqlTypes.LOCAL_DATE)
   private LocalDate homeDayDate;
 
   @OneToOne(orphanRemoval = true, fetch = FetchType.LAZY)
