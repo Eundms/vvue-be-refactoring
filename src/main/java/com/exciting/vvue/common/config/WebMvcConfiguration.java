@@ -34,8 +34,11 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
   private final AccessTokenInterceptor accessTokenInterceptor;
   private final RefreshTokenInterceptor refreshTokenInterceptor;
 
+  private final com.exciting.vvue.married.MarriedService married;
+
   public WebMvcConfiguration(AccessTokenInterceptor accessTokenInterceptor,
-      RefreshTokenInterceptor refreshTokenInterceptor) {
+      RefreshTokenInterceptor refreshTokenInterceptor, com.exciting.vvue.married.MarriedService married) {
+    this.married = married;
     this.accessTokenInterceptor = accessTokenInterceptor;
     this.refreshTokenInterceptor = refreshTokenInterceptor;
   }
@@ -45,6 +48,19 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
     registry.addInterceptor(accessTokenInterceptor)
         .excludePathPatterns(SWAGGER_URL_PATTERNS)
         .excludePathPatterns(JWT_EXCLUDE_PATTERNS); // 배열로 변환
+
+    registry.addInterceptor(new org.springframework.web.servlet.HandlerInterceptor() {
+      @Override
+      public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+          jakarta.servlet.http.HttpServletResponse response, Object handler) {
+        if ("OPTIONS".equals(request.getMethod())) return true;
+        Long user = com.exciting.vvue.auth.AuthContext.getUserId();
+        if (user != null && married.countByUserId(user) > 0) return true;
+        response.setStatus(user == null ? 401 : 403);
+        return false;
+      }
+    }).addPathPatterns("/married/**", "/schedules/**", "/memory/**", "/memory-place/**",
+        "/places/**", "/places-favorite/**", "/notify/**");
 
     registry.addInterceptor(refreshTokenInterceptor)
         .excludePathPatterns(SWAGGER_URL_PATTERNS.toArray(new String[0])) // 배열로 변환
