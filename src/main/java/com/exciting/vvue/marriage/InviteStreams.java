@@ -1,0 +1,63 @@
+package com.exciting.vvue.marriage;
+
+import java.io.IOException;
+import java.time.Instant;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+@Service
+@RequiredArgsConstructor
+class InviteStreams {
+  record Changed(String hash) {}
+  private record Watch(String hash, SseEmitter emitter) {}
+  private final Set<Watch> watches = ConcurrentHashMap.newKeySet();
+  private final InviteRepository invites;
+  private final SavedInvites saved;
+  private final CancelledInvites cancelled;
+
+  SseEmitter open(String hash) {
+    var emitter = new SseEmitter(60000L);
+    var watch = new Watch(hash, emitter);
+    emitter.onCompletion(() -> watches.remove(watch));
+    emitter.onTimeout(emitter::complete);
+    emitter.onError(e -> watches.remove(watch));
+    watches.add(watch);
+    update(watch);
+    return emitter;
+  }
+
+  @TransactionalEventListener
+  public void changed(Changed event) {
+    watches.stream().filter(w -> w.hash().equals(event.hash())).forEach(this::update);
+  }
+
+  // Also catch expiry and changes committed on a different API pod.
+  @Scheduled(fixedDelay = 5000)
+  public void refresh() { watches.forEach(this::update); }
+
+  @Scheduled(fixedDelay = 3600000)
+  @Transactional
+  public void prune() {
+    saved.deleteByExpiresAtBefore(Instant.now());
+    cancelled.deleteByExpiresAtBefore(Instant.now());
+  }
+
+  private void update(Watch watch) {
+    boolean active = invites.findByTokenHash(watch.hash())
+        .filter(i -> i.getExpiresAt().isAfter(Instant.now())).isPresent();
+    String state = active ? "active" : cancelled.existsById(watch.hash()) ? "cancelled" : "closed";
+    try {
+      watch.emitter().send(SseEmitter.event().name("invite").data(state));
+      if (!active) watch.emitter().complete();
+    } catch (IOException | IllegalStateException e) {
+      watches.remove(watch);
+      watch.emitter().completeWithError(e);
+    }
+  }
+}
