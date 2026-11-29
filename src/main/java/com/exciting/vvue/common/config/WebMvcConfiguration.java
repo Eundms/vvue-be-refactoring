@@ -5,7 +5,9 @@ import com.exciting.vvue.common.interceptor.CoupleAccessInterceptor;
 import com.exciting.vvue.common.interceptor.RefreshTokenInterceptor;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -38,8 +40,17 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
     this.refreshTokenInterceptor = refreshTokenInterceptor;
   }
 
+  @Bean
+  public OpenEntityManagerInViewInterceptor viewEntityManager() {
+    return new OpenEntityManagerInViewInterceptor();
+  }
+
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
+    // An event stream can outlive a page. Only normal requests need lazy view loading.
+    registry.addWebRequestInterceptor(viewEntityManager())
+        .excludePathPatterns("/notify/stream", "/invites/watch/**")
+        .order(Integer.MIN_VALUE);
     registry.addInterceptor(accessTokenInterceptor)
         .excludePathPatterns(SWAGGER_URL_PATTERNS)
         .excludePathPatterns(JWT_EXCLUDE_PATTERNS); // 배열로 변환
