@@ -76,7 +76,10 @@ public class PlaceMemoryResDto {
             )
         );
     // 5. PlaceMemoryResDto 생성
-    return comments.keySet().stream()
+    return placeMemories.stream()
+        .sorted(java.util.Comparator.comparing(PlaceMemory::getId))
+        .map(memory -> memory.getPlace().getId())
+        .distinct()
         .map(placeId -> PlaceMemoryResDto.builder()
             .place(places.get(placeId))
             .allRating(ratings.get(placeId))
