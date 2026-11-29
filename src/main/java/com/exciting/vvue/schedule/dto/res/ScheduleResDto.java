@@ -21,6 +21,7 @@ public class ScheduleResDto {
   private String scheduleName;
   private RepeatCycle repeatCycle;
   private DateType dateType;
+  private java.util.List<String> plannedPlaces;
 
   @Builder
   public ScheduleResDto(Long id, Long marriedId, String scheduleDate, String scheduleName,
@@ -36,7 +37,7 @@ public class ScheduleResDto {
   }
 
   public static ScheduleResDto from(Schedule schedule) {
-    return ScheduleResDto.builder()
+    ScheduleResDto dto = ScheduleResDto.builder()
         .id(schedule.getId())
         .marriedId(schedule.getMarried().getId())
         .scheduleDate(schedule.getScheduleDate().toString())
@@ -44,6 +45,8 @@ public class ScheduleResDto {
         .repeatCycle(schedule.getRepeatCycle())
         .dateType(schedule.getDateType())
         .build();
+    dto.plannedPlaces = schedule.getPlannedPlaces() == null ? java.util.List.of() : schedule.getPlannedPlaces();
+    return dto;
   }
 
   // curDate에 반복 주기 중 가장 최신 날짜로 받기

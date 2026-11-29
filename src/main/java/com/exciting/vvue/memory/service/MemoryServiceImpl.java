@@ -87,7 +87,7 @@ public class MemoryServiceImpl implements MemoryService {
     List<PlaceMemoryReqDto> placeMemoryReqDtos = memoryAddReqDto.getPlaceMemories();
     // 미리 Place 및 Picture 조회
     Set<Long> placeIds = placeMemoryReqDtos.stream()
-        .map(req -> Long.parseLong(req.getPlace().getId()))
+        .map(req -> Place.memoryPlaceId(req.getPlace(), userMarried.getId()))
         .collect(Collectors.toSet());
     Set<Long> pictureIds = placeMemoryReqDtos.stream()
         .flatMap(req -> req.getPictureIds().stream())
@@ -103,9 +103,10 @@ public class MemoryServiceImpl implements MemoryService {
     List<PlaceMemoryImage> placeMemoryImages = new ArrayList<>();
 
     for (PlaceMemoryReqDto placeMemoryReqDto : placeMemoryReqDtos) {
-      Long placeId = Long.parseLong(placeMemoryReqDto.getPlace().getId());
-      Place place = placeMap.getOrDefault(placeId,
-          placeRepository.save(Place.from(placeMemoryReqDto.getPlace())));
+      Long placeId = Place.memoryPlaceId(placeMemoryReqDto.getPlace(), userMarried.getId());
+      Place place = placeMap.computeIfAbsent(placeId, id -> placeRepository.save(id > 0
+          ? Place.from(placeMemoryReqDto.getPlace())
+          : Place.builder().id(id).placeName(placeMemoryReqDto.getPlace().getPlace_name().strip()).build()));
 
       PlaceMemory placeMemory = PlaceMemory.with(placeMemoryReqDto, scheduleMemory, place, user);
       placeMemories.add(placeMemory);

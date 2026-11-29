@@ -47,6 +47,20 @@ public class Place {
     this.y = y;
   }
 
+  public static long memoryPlaceId(PlaceReqDto request, long coupleId) {
+    if (request.getId() != null && !request.getId().isBlank()) {
+      long id = Long.parseLong(request.getId());
+      if (id > 0) return id;
+      throw new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PLACE_REQUIRED);
+    }
+    if (request.getPlace_name() == null || request.getPlace_name().isBlank() || request.getPlace_name().strip().length() > 120)
+      throw new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PLACE_REQUIRED);
+    // Provider IDs are positive. Keep a couple's named stops in a separate namespace.
+    String key = coupleId + ":" + request.getPlace_name().strip();
+    return java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+        .getMostSignificantBits() | Long.MIN_VALUE;
+  }
+
   public static Place from(PlaceReqDto placeReqDto) {
     return Place.builder()
         .id(Long.parseLong(placeReqDto.getId()))

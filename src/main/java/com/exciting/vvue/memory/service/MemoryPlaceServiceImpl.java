@@ -65,13 +65,14 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
               })
               .toList();
           return new PlaceMemoryToMapDto(placeResDto, memoryAtPlaceDtos);
-        }).toList();
+        }).collect(Collectors.toCollection(java.util.ArrayList::new));
 
     if (findCondition != null && findCondition.getX() != null && findCondition.getY() != null) {
       BigDecimal x = findCondition.getX();
       BigDecimal y = findCondition.getY();
       placeMemoryToMapDtos.sort(Comparator.comparing(dto
-          -> calculateHaversineDistance(x, y, new BigDecimal(dto.getPlace().getX()),
+          -> dto.getPlace().getX() == null || dto.getPlace().getY() == null ? Double.POSITIVE_INFINITY
+          : calculateHaversineDistance(x, y, new BigDecimal(dto.getPlace().getX()),
           new BigDecimal(dto.getPlace().getY()))
       ));
     }

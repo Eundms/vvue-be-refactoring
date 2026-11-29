@@ -4,6 +4,8 @@ import com.exciting.vvue.schedule.model.RepeatCycle;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
+import java.util.List;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -17,6 +19,8 @@ public class ScheduleReqDto {
   private String scheduleName;
   @NotNull(message = "[필수] repeatCycle(NONREPEAT, MONTHLY, YEARLY")
   private RepeatCycle repeatCycle;
+
+  private List<@NotBlank @Size(max = 120) String> plannedPlaces;
 
   public ScheduleReqDto(LocalDate scheduleDate, String scheduleName, RepeatCycle repeatCycle) {
     this.scheduleDate = scheduleDate;

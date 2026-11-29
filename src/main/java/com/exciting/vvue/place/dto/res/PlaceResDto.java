@@ -50,8 +50,8 @@ public class PlaceResDto {
         .placeName(place.getPlaceName())
         .placeUrl(place.getPlaceUrl())
         .roadAddressName(place.getAddressName())
-        .x(place.getX().toString())
-        .y(place.getY().toString())
+        .x(place.getX() == null ? null : place.getX().toString())
+        .y(place.getY() == null ? null : place.getY().toString())
         .build();
   }
 }

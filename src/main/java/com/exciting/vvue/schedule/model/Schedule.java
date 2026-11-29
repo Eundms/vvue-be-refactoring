@@ -3,6 +3,9 @@ package com.exciting.vvue.schedule.model;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.schedule.dto.req.ScheduleReqDto;
 import java.time.LocalDate;
+import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import com.exciting.vvue.common.persistence.CalendarDateJdbcType;
 import org.hibernate.annotations.JdbcType;
 import jakarta.persistence.Column;
@@ -36,6 +39,8 @@ public class Schedule {
   private LocalDate scheduleDate;
   @Column(length = 60)
   private String scheduleName;
+  @JdbcTypeCode(SqlTypes.JSON)
+  private List<String> plannedPlaces;
   @Enumerated(EnumType.STRING)
   @Column(columnDefinition = "char(12)")
   private RepeatCycle repeatCycle;
@@ -66,13 +71,21 @@ public class Schedule {
   }
 
   public static Schedule from(ScheduleReqDto scheduleReqDto, Married married) {
-    return Schedule.builder()
+    Schedule schedule = Schedule.builder()
         .married(married)
         .scheduleDate(scheduleReqDto.getScheduleDate())
         .scheduleName(scheduleReqDto.getScheduleName())
         .repeatCycle(scheduleReqDto.getRepeatCycle())
         .dateType(DateType.NORMAL)
         .build();
+    schedule.updatePlannedPlaces(scheduleReqDto);
+    return schedule;
+  }
+
+  private void updatePlannedPlaces(ScheduleReqDto request) {
+    if (request.getPlannedPlaces() != null) {
+      this.plannedPlaces = request.getPlannedPlaces().stream().map(String::strip).toList();
+    }
   }
 
   public void updateAnniversaryDate(LocalDate date) {
@@ -80,6 +93,7 @@ public class Schedule {
   }
 
   public void updateSchedule(ScheduleReqDto scheduleReqDto) {
+    updatePlannedPlaces(scheduleReqDto);
     this.scheduleDate = scheduleReqDto.getScheduleDate();
     this.scheduleName = scheduleReqDto.getScheduleName();
     this.repeatCycle = scheduleReqDto.getRepeatCycle();

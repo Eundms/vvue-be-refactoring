@@ -65,7 +65,7 @@ public class ScheduleController implements ScheduleApi {
   @Override
   @Transactional
   public ScheduleIdResDto add(
-      @RequestBody ScheduleReqDto scheduleReqDto,
+      @jakarta.validation.Valid @RequestBody ScheduleReqDto scheduleReqDto,
       @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married) {
 
@@ -94,7 +94,7 @@ public class ScheduleController implements ScheduleApi {
   @Transactional
   public ScheduleIdResDto modify(
       @PathVariable("scheduleId") Long scheduleId,
-      @RequestBody ScheduleReqDto scheduleReqDto,
+      @jakarta.validation.Valid @RequestBody ScheduleReqDto scheduleReqDto,
       @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married) {
 
