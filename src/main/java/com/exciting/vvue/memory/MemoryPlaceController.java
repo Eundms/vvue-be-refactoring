@@ -1,6 +1,7 @@
 package com.exciting.vvue.memory;
 
 import com.exciting.vvue.auth.AuthContext;
+import com.exciting.vvue.married.MarriedService;
 import com.exciting.vvue.memory.dto.MemoryPlaceFindDto;
 import com.exciting.vvue.memory.dto.res.PlaceMemoryMapResDto;
 import com.exciting.vvue.memory.dto.res.PlaceMemoryToMapDto;
@@ -19,13 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemoryPlaceController implements MemoryPlaceApi {
 
   private final MemoryPlaceService memoryPlaceService;
+  private final MarriedService marriedService;
 
   @GetMapping
   @Override
   public PlaceMemoryMapResDto searchMemoryPlace(
       @RequestParam(required = false) MemoryPlaceFindDto findCondition) {
-    Long userId = AuthContext.getUserId();
-    List<PlaceMemoryToMapDto> placeMemories = memoryPlaceService.getMemoriablePlaceByMarriedId(userId, findCondition);
+    Long marriedId = marriedService.getMarriedIdByUserId(AuthContext.getUserId());
+    List<PlaceMemoryToMapDto> placeMemories = memoryPlaceService.getMemoriablePlaceByMarriedId(marriedId, findCondition);
     return PlaceMemoryMapResDto.of(placeMemories);
   }
 }
