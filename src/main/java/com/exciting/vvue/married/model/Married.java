@@ -32,6 +32,8 @@ public class Married {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
   private LocalDate marriedDay;
+  private String homeDayName;
+  private LocalDate homeDayDate;
 
   @OneToOne(orphanRemoval = true, fetch = FetchType.LAZY)
   @JoinColumn(name = "picture_id")

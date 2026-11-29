@@ -1,0 +1,44 @@
+package com.exciting.vvue.married;
+
+import com.exciting.vvue.auth.AuthContext;
+import com.exciting.vvue.married.model.Married;
+import com.exciting.vvue.picture.repository.PictureRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/married/home")
+public class HomeSettingsController {
+  private final MarriedService couples;
+  private final PictureRepository pictures;
+
+  public record FeaturedDay(@NotBlank @Size(max = 40) String name, @NotNull LocalDate date) {}
+  public record Settings(Long pictureId, @Valid FeaturedDay day) {}
+
+  @PatchMapping
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Transactional
+  public void update(@RequestBody @Valid Settings settings) {
+    Married couple = couples.getMarriedByUserIdWithDetails(AuthContext.getUserId());
+    if (couple == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    if (settings.pictureId() != null) {
+      String prefix = "image/married/" + couple.getId() + "/";
+      couple.setPicture(pictures.findById(settings.pictureId())
+          .filter(photo -> photo.isLocalObject() && photo.objectKey().startsWith(prefix))
+          .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+    }
+    if (settings.day() != null) {
+      couple.setHomeDayName(settings.day().name().trim());
+      couple.setHomeDayDate(settings.day().date());
+    }
+  }
+}

@@ -20,6 +20,8 @@ public class MarriedDto {
   private Long id;
 
   private String marriedDay;
+  private String homeDayName;
+  private java.time.LocalDate homeDayDate;
 
   private PictureDto picture;
 
@@ -37,12 +39,15 @@ public class MarriedDto {
   }
 
   public static MarriedDto from(Married married) {
-    return MarriedDto.builder()
+    MarriedDto dto = MarriedDto.builder()
         .id(married.getId())
         .marriedDay(married.getMarriedDay() == null ? null : married.getMarriedDay().toString())
         .picture(married.getPicture() == null ? null : PictureDto.from(married.getPicture()))
         .first(UserDto.from(married.getFirst()))
         .second(UserDto.from(married.getSecond()))
         .build();
+    dto.setHomeDayName(married.getHomeDayName());
+    dto.setHomeDayDate(married.getHomeDayDate());
+    return dto;
   }
 }
