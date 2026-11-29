@@ -84,6 +84,10 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     List<Schedule> schedulesToSave = new ArrayList<>();
 
+    if (married.getMarriedDay() != null) {
+      existingSchedules.stream().filter(schedule -> schedule.getDateType() == DateType.WEDDINGANNIVERSARY)
+          .forEach(schedule -> schedule.updateAnniversaryDate(married.getMarriedDay()));
+    }
     if (married.getMarriedDay() != null && existingSchedules.stream()
         .noneMatch(schedule -> schedule.getDateType() == DateType.WEDDINGANNIVERSARY)) {
       schedulesToSave.add(

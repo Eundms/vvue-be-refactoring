@@ -20,9 +20,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class HomeSettingsController {
   private final MarriedService couples;
   private final PictureRepository pictures;
+  private final com.exciting.vvue.schedule.ScheduleService schedules;
+  private final jakarta.persistence.EntityManager entities;
 
   public record FeaturedDay(@NotBlank @Size(max = 40) String name, @NotNull LocalDate date) {}
-  public record Settings(Long pictureId, @Valid FeaturedDay day) {}
+  public record Settings(Long pictureId, LocalDate marriedDay, @Valid FeaturedDay day) {}
 
   @PatchMapping
   @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -30,6 +32,11 @@ public class HomeSettingsController {
   public void update(@RequestBody @Valid Settings settings) {
     Married couple = couples.getMarriedByUserIdWithDetails(AuthContext.getUserId());
     if (couple == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    entities.refresh(couple, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    if (settings.marriedDay() != null && !settings.marriedDay().equals(couple.getMarriedDay())) {
+      couple.setMarriedDay(settings.marriedDay());
+      schedules.addAnniversaryAndBirthday(couple.getId());
+    }
     if (settings.pictureId() != null) {
       String prefix = "image/married/" + couple.getId() + "/";
       couple.setPicture(pictures.findById(settings.pictureId())

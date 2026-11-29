@@ -72,6 +72,10 @@ public class Schedule {
         .build();
   }
 
+  public void updateAnniversaryDate(LocalDate date) {
+    this.scheduleDate = date;
+  }
+
   public void updateSchedule(ScheduleReqDto scheduleReqDto) {
     this.scheduleDate = scheduleReqDto.getScheduleDate();
     this.scheduleName = scheduleReqDto.getScheduleName();
