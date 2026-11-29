@@ -22,7 +22,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Getter
 @Entity
-@Table(name = "USERMEMORY", indexes = {
+@Table(name = "USERMEMORY", uniqueConstraints = @jakarta.persistence.UniqueConstraint(
+    name = "uk_memory_author", columnNames = {"schedule_memory_id", "user_id"}), indexes = {
     @Index(name = "idx_user_schedule_memory", columnList = "user_id, schedule_memory_id"),
     @Index(name = "idx_schedule_memory", columnList = "schedule_memory_id")
 })
@@ -48,7 +49,7 @@ public class UserMemory {
   @JoinColumn(name = "schedule_memory_id", nullable = false)
   private ScheduleMemory scheduleMemory;
 
-  @OneToOne(fetch = FetchType.LAZY)
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "user_id", nullable = false)
   private User user;
   private String comment;

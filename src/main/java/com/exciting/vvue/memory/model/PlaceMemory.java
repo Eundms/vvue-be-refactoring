@@ -19,7 +19,6 @@ import jakarta.persistence.NamedAttributeNode;
 import jakarta.persistence.NamedEntityGraph;
 import jakarta.persistence.NamedSubgraph;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Builder;
 import lombok.Getter;
@@ -33,7 +32,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @EntityListeners(AuditingEntityListener.class)
 @Entity
 @Table(name = "PLACEMEMORY", indexes = {
-    @Index(name = "idx_place_id", columnList = "place_id")
+    @Index(name = "idx_place_id", columnList = "place_id"),
+    @Index(name = "idx_place_memory_author", columnList = "user_id")
 })
 @NamedEntityGraph(
     name = "PlaceMemory.withDetails",
@@ -58,7 +58,7 @@ public class PlaceMemory {
   @JoinColumn(name = "schedule_memory_id", nullable = false)
   private ScheduleMemory scheduleMemory;
 
-  @OneToOne
+  @ManyToOne
   @JoinColumn(name = "user_id", nullable = false)
   private User user;
 
