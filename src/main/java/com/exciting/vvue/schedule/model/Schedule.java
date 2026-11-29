@@ -3,8 +3,8 @@ package com.exciting.vvue.schedule.model;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.schedule.dto.req.ScheduleReqDto;
 import java.time.LocalDate;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+import com.exciting.vvue.common.persistence.CalendarDateJdbcType;
+import org.hibernate.annotations.JdbcType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -32,7 +32,7 @@ public class Schedule {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn
   private Married married;
-  @JdbcTypeCode(SqlTypes.LOCAL_DATE)
+  @JdbcType(CalendarDateJdbcType.class)
   private LocalDate scheduleDate;
   @Column(length = 60)
   private String scheduleName;
