@@ -1,6 +1,7 @@
 package com.exciting.vvue.common.config;
 
 import com.exciting.vvue.common.interceptor.AccessTokenInterceptor;
+import com.exciting.vvue.common.interceptor.CoupleAccessInterceptor;
 import com.exciting.vvue.common.interceptor.RefreshTokenInterceptor;
 import java.util.Arrays;
 import java.util.List;
@@ -13,14 +14,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebMvcConfiguration implements WebMvcConfigurer {
 
-  private final List<String> JWT_PATTERNS = Arrays.asList("/users/**", "/places-favorite/**",
-      "/married-code/**"
-      , "/married/**", "/memory/**", "/notify", "/notify/not-read", "/notify/read"
-      , "/pictures/**", "/places/favorites", "/places/recommend", "/schedules/**"
-      , "/notify/subscribe", "/notify/unsubscribe"
-  );
   private final List<String> JWT_EXCLUDE_PATTERNS = Arrays.asList(
-      "/notify/users", "/notify/users/all", "/places", "/places/{placeId}", "/auth",
+      "/auth",
       "/auth/refresh-access-token"
   );
   private final List<String> SWAGGER_URL_PATTERNS = Arrays.asList(
@@ -34,11 +29,11 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
   private final AccessTokenInterceptor accessTokenInterceptor;
   private final RefreshTokenInterceptor refreshTokenInterceptor;
 
-  private final com.exciting.vvue.married.MarriedService married;
+  private final CoupleAccessInterceptor coupleAccess;
 
   public WebMvcConfiguration(AccessTokenInterceptor accessTokenInterceptor,
-      RefreshTokenInterceptor refreshTokenInterceptor, com.exciting.vvue.married.MarriedService married) {
-    this.married = married;
+      RefreshTokenInterceptor refreshTokenInterceptor, CoupleAccessInterceptor coupleAccess) {
+    this.coupleAccess = coupleAccess;
     this.accessTokenInterceptor = accessTokenInterceptor;
     this.refreshTokenInterceptor = refreshTokenInterceptor;
   }
@@ -49,17 +44,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
         .excludePathPatterns(SWAGGER_URL_PATTERNS)
         .excludePathPatterns(JWT_EXCLUDE_PATTERNS); // 배열로 변환
 
-    registry.addInterceptor(new org.springframework.web.servlet.HandlerInterceptor() {
-      @Override
-      public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
-          jakarta.servlet.http.HttpServletResponse response, Object handler) {
-        if ("OPTIONS".equals(request.getMethod())) return true;
-        Long user = com.exciting.vvue.auth.AuthContext.getUserId();
-        if (user != null && married.countByUserId(user) > 0) return true;
-        response.setStatus(user == null ? 401 : 403);
-        return false;
-      }
-    }).addPathPatterns("/married/**", "/schedules/**", "/memory/**", "/memory-place/**",
+    registry.addInterceptor(coupleAccess).addPathPatterns("/married/**", "/schedules/**", "/memory/**", "/memory-place/**",
         "/places/**", "/places-favorite/**", "/notify/**");
 
     registry.addInterceptor(refreshTokenInterceptor)
