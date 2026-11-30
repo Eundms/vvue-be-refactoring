@@ -29,7 +29,7 @@ public class ScheduledNotification {
   public void reserveDayBeforeSchedule() { //날짜 기반
     // 모든 user에 대해서 스케줄을 확인한다
     LocalDate today = LocalDate.now(clock);
-    for (int day : List.of(7, 1)) {
+    for (int day : List.of(7, 1, 0)) {
       LocalDate target = today.plusDays(day);
       List<Schedule> schedules = scheduleService.getReminderSchedules(target);
       for (Schedule schedule : schedules) {

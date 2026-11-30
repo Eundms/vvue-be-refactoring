@@ -14,6 +14,12 @@ public class VvueNotificationRepositoryImpl implements VvueNotificationRepositor
   private final VvueNotificationJpaRepository vvueNotificationJpaRepository;
 
   @Override
+  public boolean reminds(Long userId, int days) {
+    return vvueNotificationJpaRepository.preferences(userId)
+        .orElseGet(com.exciting.vvue.notification.settings.NotificationPreferences::new).reminds(days);
+  }
+
+  @Override
   public List<VvueNotification> findByReceiverId(Long userId) {
     return vvueNotificationJpaRepository.findByReceiverId(userId);
   }

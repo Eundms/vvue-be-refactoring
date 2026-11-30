@@ -27,6 +27,8 @@ public class NotificationServiceImpl implements NotificationService {
   public void send(List<Long> receiverIds, EventType eventType, String[] titleArgs,
       String[] bodyArgs, String targetPath) {
     for (Long receiverId : receiverIds.stream().distinct().toList()) {
+      if (eventType.getDetail().equals("REMIND")
+          && !vvueNotificationRepository.reminds(receiverId, Integer.parseInt(bodyArgs[bodyArgs.length - 1]))) continue;
       vvueNotificationRepository.save(VvueNotification.builder()
           .receiverId(receiverId)
           .targetPath(targetPath)

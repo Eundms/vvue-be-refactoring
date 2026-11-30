@@ -45,6 +45,13 @@ public enum EventType {
   }
 
   public String getBody(String... bodyArgs) {
+    if (detail.equals("REMIND") && bodyArgs != null && "0".equals(bodyArgs[bodyArgs.length - 1])) {
+      return switch (this) {
+        case BIRTH_REMIND -> "오늘은 배우자의 생일이에요.";
+        case WEDDING_REMIND -> "오늘은 결혼기념일이에요.";
+        default -> "오늘은 " + bodyArgs[0] + " 일정이 있어요.";
+      };
+    }
     return safeFormat(body, bodyArgs);
   }
 

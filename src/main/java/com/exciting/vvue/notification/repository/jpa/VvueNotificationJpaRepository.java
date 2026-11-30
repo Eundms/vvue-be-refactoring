@@ -10,6 +10,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface VvueNotificationJpaRepository extends JpaRepository<VvueNotification, Long> {
 
+  @Query("select p from NotificationPreferences p where p.userId=:userId")
+  java.util.Optional<com.exciting.vvue.notification.settings.NotificationPreferences> preferences(Long userId);
+
   @Modifying
   @Query(value = """
       insert into push_delivery(device_id,notification_id,attempts,available_at)
