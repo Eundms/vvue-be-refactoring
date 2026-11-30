@@ -13,6 +13,12 @@ public interface VvueNotificationJpaRepository extends JpaRepository<VvueNotific
   @Query("select p from NotificationPreferences p where p.userId=:userId")
   java.util.Optional<com.exciting.vvue.notification.settings.NotificationPreferences> preferences(Long userId);
 
+  @Query(value="""
+      select id from vvue_notification where receiver_id=:userId and activity_group=:groupKey
+      and created_at >= :since order by id desc limit 1 for update
+      """,nativeQuery=true)
+  java.util.Optional<Long> recentGroup(Long userId, String groupKey, java.time.LocalDateTime since);
+
   @Modifying
   @Query(value = """
       insert into push_delivery(device_id,notification_id,attempts,available_at)

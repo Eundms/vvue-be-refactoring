@@ -37,6 +37,7 @@ public class VvueNotification {
   @Embedded
   private NotificationContent content;
 
+  private String activityGroup;
   private String targetPath;
   private Boolean isRead;
 

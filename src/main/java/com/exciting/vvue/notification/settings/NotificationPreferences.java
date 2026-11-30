@@ -11,6 +11,9 @@ public class NotificationPreferences {
   @Id private Long userId;
   private int reminderMask = (1 << 1) | (1 << 7);
 
+  private Integer activityMask;
+  public int getActivityMask() { return activityMask == null ? 7 : activityMask; }
+
   private String quietStart;
   private String quietEnd;
 

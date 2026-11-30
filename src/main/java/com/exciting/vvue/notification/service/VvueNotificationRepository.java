@@ -15,6 +15,7 @@ public interface VvueNotificationRepository {
 
   void readUnReadNotify(Long userId, Long notificationId);
 
+  boolean acceptsActivity(Long userId, int bit, String groupKey);
   boolean reminds(Long userId, int days);
 
   void save(VvueNotification vvueNotification);

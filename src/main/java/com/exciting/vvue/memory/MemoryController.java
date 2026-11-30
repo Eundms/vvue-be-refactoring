@@ -25,11 +25,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MemoryController implements MemoryApi {
 
+  private final com.exciting.vvue.notification.NotificationService notifications;
   private final MemoryService memoryService;
   private final MarriedService marriedService;
 
   @PostMapping
   @Override
+  @org.springframework.transaction.annotation.Transactional
   public MemoryCreateResDto addMemory(@RequestBody @Validated MemoryAddReqDto memoryAddReqDto) {
     Long userId = AuthContext.getUserId();
 
@@ -38,6 +40,9 @@ public class MemoryController implements MemoryApi {
         userMarried.getFirst().getId().equals(userId) ? userMarried.getFirst() : userMarried.getSecond();
 
     Long memoryId = memoryService.add(memoryAddReqDto, user, userMarried);
+    notifications.send(java.util.List.of(userMarried.getPeerId(userId)),
+        com.exciting.vvue.notification.model.EventType.MEMORY_CREATED, null,
+        new String[]{memoryAddReqDto.getScheduleName()}, "/memory/" + memoryId);
     return new MemoryCreateResDto(memoryId);
   }
 

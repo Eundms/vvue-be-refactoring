@@ -49,8 +49,7 @@ public class VisitPlanController {
     checkDate(schedule, date);
     if (schedule.getRepeatCycle() == RepeatCycle.NONREPEAT) throw new VvueException(ErrorCode.BAD_REQUEST);
     schedule.planVisit(date, request.plannedStops());
-    notifications.send(List.of(married.getPeerId(userId)), EventType.SCHEDULE_UPDATED,
-        new String[]{schedule.getScheduleName()}, new String[]{schedule.getScheduleName(),date.toString()},
+    notifications.sendPlaceChange(married.getPeerId(userId), id, schedule.getScheduleName(), date.toString(),
         "/calendar?date=" + date);
     return ScheduleResDto.forVisit(schedule, date);
   }

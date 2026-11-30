@@ -7,6 +7,8 @@ import java.util.List;
 
 public interface NotificationService {
 
+  void sendPlaceChange(Long recipient, Long scheduleId, String name, String date, String path);
+
   void send(List<Long> receiverIds, EventType eventType, String[] titleArgs,
       String[] bodyArgs, String targetPath);
 

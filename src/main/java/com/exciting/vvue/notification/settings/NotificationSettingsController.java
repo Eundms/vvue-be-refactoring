@@ -20,6 +20,17 @@ public class NotificationSettingsController {
     return inbox.preferences(AuthContext.getUserId()).orElseGet(NotificationPreferences::new);
   }
 
+  @PutMapping("/activity/{category}")
+  public ResponseEntity<Void> activity(@PathVariable String category, @RequestBody Boolean enabled) {
+    int bit = switch(category) { case "schedule" -> 1; case "places" -> 2; case "memory" -> 4; default -> 0; };
+    if (bit == 0 || enabled == null) return ResponseEntity.badRequest().build();
+    db.update("""
+        insert into notification_preferences(user_id,reminder_mask,activity_mask) values(?,130,?)
+        on duplicate key update activity_mask=(coalesce(activity_mask,7) & ?) | ?
+        """, AuthContext.getUserId(), enabled ? 7 : 7-bit, 7-bit, enabled ? bit : 0);
+    return ResponseEntity.noContent().build();
+  }
+
   public record QuietHours(String start, String end) {}
 
   @PutMapping("/quiet")

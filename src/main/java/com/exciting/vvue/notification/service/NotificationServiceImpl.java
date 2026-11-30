@@ -26,10 +26,28 @@ public class NotificationServiceImpl implements NotificationService {
   @Transactional
   public void send(List<Long> receiverIds, EventType eventType, String[] titleArgs,
       String[] bodyArgs, String targetPath) {
+    deliver(receiverIds, eventType, titleArgs, bodyArgs, targetPath, null);
+  }
+
+  @Override
+  @Transactional
+  public void sendPlaceChange(Long recipient, Long scheduleId, String name, String date, String path) {
+    deliver(List.of(recipient), EventType.VISIT_CHANGED, null, new String[]{name}, path, scheduleId + ":" + date);
+  }
+
+  private void deliver(List<Long> receiverIds, EventType eventType, String[] titleArgs,
+      String[] bodyArgs, String targetPath, String groupKey) {
+    int activity = switch(eventType) {
+      case MEMORY_CREATED -> 4;
+      case VISIT_CHANGED -> 2;
+      case SCHEDULE_CREATE, SCHEDULE_UPDATED, SCHEDULE_DELETED -> 1;
+      default -> 0;
+    };
     for (Long receiverId : receiverIds.stream().distinct().toList()) {
       if (eventType.getDetail().equals("REMIND")
           && !vvueNotificationRepository.reminds(receiverId, Integer.parseInt(bodyArgs[bodyArgs.length - 1]))) continue;
-      vvueNotificationRepository.save(VvueNotification.builder()
+      if (activity != 0 && !vvueNotificationRepository.acceptsActivity(receiverId,activity,groupKey)) continue;
+      var notification = VvueNotification.builder()
           .receiverId(receiverId)
           .targetPath(targetPath)
           .notificationType(eventType.getType())
@@ -38,7 +56,9 @@ public class NotificationServiceImpl implements NotificationService {
               .title(eventType.getTitle(titleArgs))
               .body(eventType.getBody(bodyArgs))
               .build())
-          .build());
+          .build();
+      notification.setActivityGroup(groupKey);
+      vvueNotificationRepository.save(notification);
     }
   }
 
