@@ -35,10 +35,6 @@ management:
 swagger:
   url: http://localhost:8080/back/api
 
-custom:
-  jwt:
-    secret: ${LOCAL_JWT_SECRET}
-
 cloud:
   aws:
     cloudfront:
@@ -55,5 +51,7 @@ logging:
     org.hibernate.orm.jdbc.bind: TRACE
 
 vvue:
+  jwt:
+    key: ${LOCAL_JWT_KEY}
   push:
     chromium-staging: true

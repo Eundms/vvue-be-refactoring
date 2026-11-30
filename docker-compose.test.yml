@@ -6,10 +6,10 @@ services:
     image: mysql:8.0
     container_name: vvue-mysql-test
     environment:
-      MYSQL_ROOT_PASSWORD: ${TEST_DATABASE_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${TEST_DATABASE_ROOT_PASSWORD:?Set TEST_DATABASE_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: vvue_test
       MYSQL_USER: vvue_test
-      MYSQL_PASSWORD: ${TEST_DATABASE_PASSWORD}
+      MYSQL_PASSWORD: ${TEST_DATABASE_PASSWORD:?Set TEST_DATABASE_PASSWORD in .env}
     ports:
       - "3307:3306"
     networks:
@@ -17,7 +17,7 @@ services:
     tmpfs:
       - /var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${TEST_DATABASE_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping -h localhost -u root']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -26,7 +26,9 @@ services:
   redis-test:
     image: redis:7-alpine
     container_name: vvue-redis-test
-    command: redis-server --requirepass ${TEST_REDIS_PASSWORD}
+    environment:
+      REDISCLI_AUTH: ${TEST_REDIS_PASSWORD:?Set TEST_REDIS_PASSWORD in .env}
+    command: ["sh", "-ec", 'exec docker-entrypoint.sh redis-server --requirepass "$$REDISCLI_AUTH"']
     ports:
       - "6380:6379"
     networks:
@@ -34,7 +36,7 @@ services:
     tmpfs:
       - /data
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${TEST_REDIS_PASSWORD}", "ping"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -69,11 +71,11 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=test
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-test:3306/vvue_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_PASSWORD=${TEST_DATABASE_ROOT_PASSWORD}
+      - SPRING_DATASOURCE_USERNAME=vvue_test
+      - SPRING_DATASOURCE_PASSWORD=${TEST_DATABASE_PASSWORD:?Set TEST_DATABASE_PASSWORD in .env}
       - SPRING_REDIS_HOST=redis-test
       - SPRING_REDIS_PORT=6379
-      - SPRING_REDIS_PASSWORD=${TEST_REDIS_PASSWORD}
+      - SPRING_REDIS_PASSWORD=${TEST_REDIS_PASSWORD:?Set TEST_REDIS_PASSWORD in .env}
       # LocalStack AWS 설정
       - AWS_ENDPOINT=http://localstack:4566
       - AWS_IAM_ACCESSKEY=test

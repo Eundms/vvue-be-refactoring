@@ -4,10 +4,6 @@ spring:
   config:
     activate:
       on-profile: test
-  #  datasource: # TestContainer에 의해 동적으로 처리됨
-  #    url: jdbc:mysql://localhost:3306/testvvue
-  #    username: test
-  #    password: ${TEST_DATABASE_PASSWORD}
   jpa:
     database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
@@ -24,12 +20,7 @@ spring:
   redis:
     host: localhost
     port: 6379
-    password: ${TEST_REDIS_PASSWORD}
-
-# jwt 설정
-custom:
-  jwt:
-    secret: ${TEST_JWT_SECRET}
+    password: ${TEST_REDIS_PASSWORD:}
 
 cloud:
   aws:

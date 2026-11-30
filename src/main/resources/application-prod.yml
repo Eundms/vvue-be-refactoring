@@ -28,11 +28,6 @@ spring:
     port: ${PROD_REDIS_PORT}
     password: ${PROD_REDIS_PASSWORD}
 
-# jwt 설정
-custom:
-  jwt:
-    secret: ${PROD_JWT_SECRET}
-
 logging:
   level:
     com.exciting.vvue: DEBUG

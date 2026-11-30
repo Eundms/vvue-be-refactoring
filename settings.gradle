@@ -10,8 +10,8 @@ dependencyResolutionManagement {
             url = uri("http://localhost:8081/repository/maven-public/")
             allowInsecureProtocol = true
             credentials {
-                username = providers.gradleProperty("nexusUsername").getOrElse("")
-                password = providers.gradleProperty("nexusPassword").getOrElse("")
+                username = providers.environmentVariable("NEXUS_USERNAME").orElse(providers.gradleProperty("nexusUsername")).getOrElse("")
+                password = providers.environmentVariable("NEXUS_PASSWORD").orElse(providers.gradleProperty("nexusPassword")).getOrElse("")
             }
         }
     }
