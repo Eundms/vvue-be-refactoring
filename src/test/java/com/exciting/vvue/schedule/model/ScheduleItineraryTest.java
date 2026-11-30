@@ -18,6 +18,22 @@ class ScheduleItineraryTest {
   }
 
   @Test
+  void mappedAndUnmappedStopsRoundTripTogether() throws Exception {
+    ScheduleReqDto plan = request("""
+        ,"plannedStops":[{"name":" 서울숲 ","lat":37.544,"lng":127.038},{"name":"저녁 식사"}]
+        """);
+    Schedule schedule = Schedule.from(plan, Married.builder().id(1L).build());
+    schedule.updateSchedule(request(""));
+    ScheduleResDto result = ScheduleResDto.from(schedule);
+    assertThat(result.getPlannedStops()).containsExactly(
+        new PlannedStop("서울숲", 37.544, 127.038), new PlannedStop("저녁 식사", null, null));
+    assertThat(result.getPlannedPlaces()).containsExactly("서울숲", "저녁 식사");
+    schedule.updateSchedule(request(",\"plannedStops\":[]"));
+    assertThat(schedule.getPlannedPlaces()).isEmpty();
+    assertThat(schedule.getPlannedStops()).isEmpty();
+  }
+
+  @Test
   void editsKeepTheOrderAndOmittedPlacesPreserveThePlan() throws Exception {
     Married couple = Married.builder().id(1L).build();
     Schedule schedule = Schedule.from(request(",\"plannedPlaces\":[\" 서울숲 \",\"성수 카페\"]"), couple);

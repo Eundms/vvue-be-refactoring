@@ -147,13 +147,14 @@ public class ScheduleServiceImpl implements ScheduleService {
 
   // D-day 모든 스케쥴 가져오기
   @Override
+  @Transactional(readOnly=true)
   public ScheduleListResDto getAllSchedule(Married married, long idCursor, int size) {
 
     LocalDate today = LocalDate.now(clock);
     List<ScheduleResDto> upcoming = scheduleRepository.findUpcomingCandidates(married.getId(), today)
         .stream()
         .flatMap(schedule -> ScheduleOccurrences.nextOnOrAfter(schedule, today).stream()
-            .map(date -> ScheduleResDto.from(schedule).setCurDate(date)))
+            .map(date -> ScheduleResDto.forVisit(schedule, date)))
         .sorted(Comparator.comparing((ScheduleResDto dto) -> dto.getDateType() == DateType.NORMAL)
             .thenComparing(ScheduleResDto::getCurDate).thenComparing(ScheduleResDto::getId))
         .toList();
@@ -202,12 +203,12 @@ public class ScheduleServiceImpl implements ScheduleService {
   }
 
   @Override
+  @Transactional(readOnly=true)
   public List<ScheduleDailyResDto> getScheduleOnDate(Long marriedId, Long userId, LocalDate date) {
     return
         scheduleRepository.findCalendarCandidates(marriedId, date, date).stream()
             .filter(schedule -> ScheduleOccurrences.occursOn(schedule, date))
-            .map(ScheduleResDto::from)
-            .map(scheduleResDto -> scheduleResDto.setCurDate(date)) // curdate로
+            .map(schedule -> ScheduleResDto.forVisit(schedule, date))
             .map(
                 scheduleResDto -> {
                   LocalDate day = LocalDate.parse(scheduleResDto.getCurDate(),

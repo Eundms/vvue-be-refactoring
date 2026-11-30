@@ -12,6 +12,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ScheduleJpaRepository extends JpaRepository<Schedule, Long> {
 
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @Query("select s from Schedule s where s.id=:id and s.married.id=:marriedId")
+  Optional<Schedule> lockVisitSchedule(Long id, Long marriedId);
+
   @Query("select sc from Schedule sc where sc.id=:id and sc.married.id=:marriedId")
   Optional<Schedule> findByIdAndMarriedId(Long id, Long marriedId);
 

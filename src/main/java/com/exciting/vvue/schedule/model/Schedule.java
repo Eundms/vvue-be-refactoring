@@ -41,6 +41,18 @@ public class Schedule {
   private String scheduleName;
   @JdbcTypeCode(SqlTypes.JSON)
   private List<String> plannedPlaces;
+  @JdbcTypeCode(SqlTypes.JSON)
+  private List<PlannedStop> plannedStops;
+  @jakarta.persistence.ElementCollection
+  @jakarta.persistence.CollectionTable(name="schedule_visit_plan", joinColumns=@JoinColumn(name="schedule_id"))
+  @jakarta.persistence.MapKeyColumn(name="visit_date", length=10)
+  @ToString.Exclude
+  private java.util.Map<String, VisitPlan> visitPlans = new java.util.HashMap<>();
+
+  public void planVisit(LocalDate date, List<PlannedStop> stops) {
+    visitPlans.put(date.toString(), new VisitPlan(stops));
+  }
+
   @Enumerated(EnumType.STRING)
   @Column(columnDefinition = "char(12)")
   private RepeatCycle repeatCycle;
@@ -83,7 +95,11 @@ public class Schedule {
   }
 
   private void updatePlannedPlaces(ScheduleReqDto request) {
-    if (request.getPlannedPlaces() != null) {
+    if (request.getPlannedStops() != null) {
+      plannedStops = List.copyOf(request.getPlannedStops());
+      plannedPlaces = plannedStops.stream().map(PlannedStop::name).toList();
+    } else if (request.getPlannedPlaces() != null) {
+      if (!request.getPlannedPlaces().equals(plannedPlaces)) plannedStops = null;
       this.plannedPlaces = request.getPlannedPlaces().stream().map(String::strip).toList();
     }
   }
