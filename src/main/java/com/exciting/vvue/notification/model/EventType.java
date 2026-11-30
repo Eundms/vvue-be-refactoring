@@ -23,6 +23,7 @@ public enum EventType {
 
   @Getter
   private final NotificationType type;
+  @Getter
   private final String detail;
   private final String messageTo;
   private final String title;

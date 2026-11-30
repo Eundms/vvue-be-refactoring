@@ -99,9 +99,20 @@ public class ScheduleController implements ScheduleApi {
       @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married) {
 
+    var before = get(scheduleId, married);
     Schedule schedule = scheduleService.modifySchedule(married.getId(), scheduleId, scheduleReqDto);
 
     Long peerId = married.getPeerId(userId);
+    boolean metadataChanged = !before.getScheduleName().equals(schedule.getScheduleName())
+        || !before.getScheduleDate().equals(schedule.getScheduleDate().toString())
+        || before.getRepeatCycle() != schedule.getRepeatCycle();
+    if (!metadataChanged) {
+      if (!java.util.Objects.equals(before.getPlannedStops(), schedule.getPlannedStops())
+          || !before.getPlannedPlaces().equals(schedule.getPlannedPlaces() == null ? List.of() : schedule.getPlannedPlaces())) {
+        notificationService.sendPlaceChange(peerId, scheduleId, schedule.getScheduleName(), "series", "/d-day/" + scheduleId);
+      }
+      return ScheduleIdResDto.of(scheduleId);
+    }
     notificationService.send(
         List.of(peerId),
         SCHEDULE_UPDATED,
