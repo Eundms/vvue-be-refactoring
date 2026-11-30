@@ -29,7 +29,7 @@ public interface ScheduleService {
 
   List<ScheduleDailyResDto> getScheduleOnDate(Long marriedId, Long userId, LocalDate date);
 
-  List<Schedule> getAllAfterNDaySchedule(int dayAfter);
+  List<Schedule> getReminderSchedules(LocalDate date);
 
   boolean existsById(Long scheduleId);
 }

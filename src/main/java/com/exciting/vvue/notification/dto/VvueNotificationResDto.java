@@ -37,6 +37,7 @@ public class VvueNotificationResDto {
     return VvueNotificationResDto.builder()
         .id(vvueNotification.getId())
         .notificationType(vvueNotification.getNotificationType())
+        .data(vvueNotification.getTargetPath() == null ? Map.of() : Map.of("targetPath", vvueNotification.getTargetPath()))
         .content(vvueNotification.getContent())
         .isRead(vvueNotification.getIsRead())
         .receiverId(vvueNotification.getReceiverId())

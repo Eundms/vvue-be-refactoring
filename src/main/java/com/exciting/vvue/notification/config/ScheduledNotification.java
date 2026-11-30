@@ -6,6 +6,9 @@ import com.exciting.vvue.schedule.ScheduleService;
 import com.exciting.vvue.schedule.model.DateType;
 import com.exciting.vvue.schedule.model.Schedule;
 import com.exciting.vvue.user.model.User;
+import com.exciting.vvue.schedule.service.ScheduleTime;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,14 +21,17 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ScheduledNotification {
 
+  private final Clock clock;
   private final ScheduleService scheduleService;
   private final NotificationService notificationService;
 
-  @Scheduled(cron = "0 0 4 * * *")
+  @Scheduled(cron = "0 0 4 * * *", zone = ScheduleTime.ZONE)
   public void reserveDayBeforeSchedule() { //날짜 기반
     // 모든 user에 대해서 스케줄을 확인한다
+    LocalDate today = LocalDate.now(clock);
     for (int day : List.of(7, 1)) {
-      List<Schedule> schedules = scheduleService.getAllAfterNDaySchedule(day);
+      LocalDate target = today.plusDays(day);
+      List<Schedule> schedules = scheduleService.getReminderSchedules(target);
       for (Schedule schedule : schedules) {
         EventType eventType;
         List<Long> receiverIds = new ArrayList<>();
@@ -62,7 +68,8 @@ public class ScheduledNotification {
           bodyArgs = new String[]{schedule.getScheduleName(), String.valueOf(day)};
 
         }
-        notificationService.send(receiverIds, eventType, titleArgs, bodyArgs);
+        notificationService.send(receiverIds, eventType, titleArgs, bodyArgs,
+            "/calendar?date=" + target);
       }
     }
 

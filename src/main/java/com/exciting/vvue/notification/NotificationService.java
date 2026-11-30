@@ -8,7 +8,7 @@ import java.util.List;
 public interface NotificationService {
 
   void send(List<Long> receiverIds, EventType eventType, String[] titleArgs,
-      String[] bodyArgs);
+      String[] bodyArgs, String targetPath);
 
   VvueNotificationListDto getAllNotificationBy(Long userId, Long nextCursor, int size);
 

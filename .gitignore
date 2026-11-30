@@ -41,3 +41,12 @@ out/
 **/private_key.pem
 **/private_key.der
 **/firebase-service-account.json
+
+# Local credentials and generated secret manifests
+.env
+.env.*
+!.env.example
+.secrets/
+*.secret.yaml
+*.secret.yml
+*.private-key

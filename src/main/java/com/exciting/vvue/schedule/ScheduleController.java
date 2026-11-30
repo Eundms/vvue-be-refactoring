@@ -76,7 +76,8 @@ public class ScheduleController implements ScheduleApi {
         List.of(peerId),
         SCHEDULE_CREATE,
         new String[]{schedule.getScheduleName()},
-        new String[]{schedule.getScheduleName(), schedule.getScheduleDate().toString()}
+        new String[]{schedule.getScheduleName(), schedule.getScheduleDate().toString()},
+        "/d-day/" + schedule.getId()
     );
 
     return ScheduleIdResDto.of(schedule.getId());
@@ -105,7 +106,8 @@ public class ScheduleController implements ScheduleApi {
         List.of(peerId),
         SCHEDULE_UPDATED,
         new String[]{schedule.getScheduleName()},
-        new String[]{schedule.getScheduleName(), schedule.getScheduleDate().toString()}
+        new String[]{schedule.getScheduleName(), schedule.getScheduleDate().toString()},
+        "/d-day/" + schedule.getId()
     );
 
     return ScheduleIdResDto.of(schedule.getId());
@@ -123,13 +125,15 @@ public class ScheduleController implements ScheduleApi {
       throw new VvueException(ErrorCode.SCHEDULE_NOT_FOUND);
     }
 
+    var deletedDate = get(scheduleId, married).getScheduleDate();
     scheduleService.deleteSchedule(married.getId(), scheduleId);
 
     notificationService.send(
         List.of(married.getPeerId(userId)),
         SCHEDULE_DELETED,
         null,
-        null
+        null,
+        "/calendar?date=" + deletedDate
     );
 
     return MessageResDto.of("일정 삭제 성공");

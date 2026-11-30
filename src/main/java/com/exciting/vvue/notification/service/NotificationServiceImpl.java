@@ -25,10 +25,11 @@ public class NotificationServiceImpl implements NotificationService {
   @Override
   @Transactional
   public void send(List<Long> receiverIds, EventType eventType, String[] titleArgs,
-      String[] bodyArgs) {
+      String[] bodyArgs, String targetPath) {
     for (Long receiverId : receiverIds.stream().distinct().toList()) {
       vvueNotificationRepository.save(VvueNotification.builder()
           .receiverId(receiverId)
+          .targetPath(targetPath)
           .notificationType(eventType.getType())
           .isRead(false)
           .content(NotificationContent.builder()

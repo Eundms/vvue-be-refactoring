@@ -1,0 +1,62 @@
+package com.exciting.vvue.schedule.service;
+
+import com.exciting.vvue.married.model.Married;
+import com.exciting.vvue.notification.NotificationService;
+import com.exciting.vvue.notification.config.ScheduledNotification;
+import com.exciting.vvue.notification.model.EventType;
+import com.exciting.vvue.schedule.model.*;
+import com.exciting.vvue.user.model.User;
+import java.time.*;
+import java.util.List;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
+class VvueRecurrenceTest {
+  @ParameterizedTest
+  @CsvSource({
+      "MONTHLY,2027-01-31,2026-12-31,2027-01-31,false",
+      "MONTHLY,2027-01-31,2027-01-31,2027-01-31,true",
+      "MONTHLY,2027-01-31,2027-02-28,2027-03-31,false",
+      "MONTHLY,2027-01-31,2027-03-31,2027-03-31,true",
+      "MONTHLY,2027-01-31,2027-04-30,2027-05-31,false",
+      "YEARLY,2024-02-29,2020-02-29,2024-02-29,false",
+      "YEARLY,2024-02-29,2027-02-28,2028-02-29,false",
+      "YEARLY,2024-02-29,2028-02-29,2028-02-29,true",
+      "YEARLY,2096-02-29,2100-02-28,2104-02-29,false",
+      "NONREPEAT,2027-01-31,2027-01-31,2027-01-31,true"
+  })
+  void calendarDdayAndRemindersAgree(RepeatCycle cycle, LocalDate start, LocalDate date,
+      LocalDate next, boolean occurs) {
+    var married = Married.builder().id(1L).first(User.builder().id(2L).build())
+        .second(User.builder().id(3L).build()).build();
+    var schedule = Schedule.builder().id(4L).married(married).scheduleDate(start)
+        .scheduleName("산책").repeatCycle(cycle).dateType(DateType.NORMAL).build();
+    var repository = mock(ScheduleRepository.class);
+    var schedules = List.of(schedule);
+    when(repository.getScheduleMemoryIdByIdAndScheduleDate(4L, date)).thenReturn(null);
+    when(repository.findCalendarCandidates(eq(1L), any(), any())).thenReturn(schedules);
+    when(repository.findUpcomingCandidates(1L, date)).thenReturn(schedules);
+    when(repository.findReminderCandidates(date)).thenReturn(schedules);
+    ZoneId zone = ZoneId.of(ScheduleTime.ZONE);
+    Clock today = Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
+    var service = new ScheduleServiceImpl(today, repository, null, null);
+    assertThat(service.getScheduledDateOnCalendar(1L, date.getYear(), date.getMonthValue())
+        .contains(date.toString())).isEqualTo(occurs);
+    assertThat(service.getScheduleOnDate(1L, 2L, date)).hasSize(occurs ? 1 : 0);
+    assertThat(service.getAllSchedule(married, -1, 10).getScheduleResDtoList())
+        .singleElement().satisfies(dto -> assertThat(dto.getCurDate()).isEqualTo(next.toString()));
+
+    for (int lead : List.of(1, 7)) {
+      Clock reminderDay = Clock.offset(today, Duration.ofDays(-lead));
+      var notifications = mock(NotificationService.class);
+      new ScheduledNotification(reminderDay, service, notifications).reserveDayBeforeSchedule();
+      if (occurs) {
+        verify(notifications).send(List.of(2L, 3L), EventType.SCHEDULE_REMIND, null,
+            new String[]{"산책", String.valueOf(lead)}, "/calendar?date=" + date);
+      }
+      verifyNoMoreInteractions(notifications);
+    }
+  }
+}

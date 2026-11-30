@@ -10,16 +10,11 @@ public interface ScheduleRepository {
 
   Optional<Schedule> findByIdAndMarriedId(Long id, Long marriedId);
 
-  // 앞으로의 일정 쿼리
-  List<Schedule> findByMarriedAndFuture(Long marriedId, int typeCursor, LocalDate dateCursor,
-      long idCursor,
-      int size);
+  List<Schedule> findUpcomingCandidates(Long marriedId, LocalDate today);
 
-  List<Integer> findByMarried_IdAndYearAndMonth(Long marriedId, int year, int month);
+  List<Schedule> findCalendarCandidates(Long marriedId, LocalDate start, LocalDate end);
 
-  List<Schedule> findByMarried_IdAndScheduleDate(Long marriedId, LocalDate date);
-
-  List<Schedule> findByScheduleDate(LocalDate date);
+  List<Schedule> findReminderCandidates(LocalDate date);
 
   Long getScheduleMemoryIdByIdAndScheduleDate(Long scheduleId, LocalDate scheduleDate);
 

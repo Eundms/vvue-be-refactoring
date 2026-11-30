@@ -35,7 +35,6 @@ class ScheduleServiceTest {
     @Mock
     private ScheduleRepositoryImpl scheduleRepository;
 
-    @InjectMocks
     private ScheduleServiceImpl scheduleService;
 
     private Married married;
@@ -44,6 +43,7 @@ class ScheduleServiceTest {
 
     @BeforeEach
     void setUp() {
+        scheduleService = new ScheduleServiceImpl(java.time.Clock.systemUTC(), scheduleRepository, null, null);
         married = Married.builder()
                 .id(1L)
                 .build();
@@ -116,10 +116,10 @@ class ScheduleServiceTest {
         Long marriedId = 1L;
         int year = 2024;
         int month = 1;
-        List<Integer> expectedDays = Arrays.asList(15, 20, 25);
-
-        when(scheduleRepository.findByMarried_IdAndYearAndMonth(marriedId, year, month))
-                .thenReturn(expectedDays);
+        var candidates = List.of(15, 20, 25).stream().map(day -> Schedule.builder()
+                .scheduleDate(LocalDate.of(year, month, day)).repeatCycle(RepeatCycle.MONTHLY).build()).toList();
+        when(scheduleRepository.findCalendarCandidates(marriedId, LocalDate.of(year, month, 1),
+                LocalDate.of(year, month, 31))).thenReturn(candidates);
 
         // when
         List<String> result = scheduleService.getScheduledDateOnCalendar(marriedId, year, month);

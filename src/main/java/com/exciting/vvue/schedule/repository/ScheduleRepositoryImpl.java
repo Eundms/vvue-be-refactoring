@@ -22,26 +22,18 @@ public class ScheduleRepositoryImpl implements ScheduleRepository {
   }
 
   @Override
-  public List<Schedule> findByMarriedAndFuture(Long marriedId, int typeCursor, LocalDate dateCursor,
-      long idCursor,
-      int resultSize) {
-    return scheduleJpaRepository.findByMarriedAndFuture(marriedId, typeCursor, dateCursor, idCursor,
-        resultSize);
+  public List<Schedule> findUpcomingCandidates(Long marriedId, LocalDate today) {
+    return scheduleJpaRepository.findUpcomingCandidates(marriedId, today);
   }
 
   @Override
-  public List<Integer> findByMarried_IdAndYearAndMonth(Long marriedId, int year, int month) {
-    return scheduleJpaRepository.findByMarried_IdAndYearAndMonth(marriedId, year, month);
+  public List<Schedule> findCalendarCandidates(Long marriedId, LocalDate start, LocalDate end) {
+    return scheduleJpaRepository.findCalendarCandidates(marriedId, start, end);
   }
 
   @Override
-  public List<Schedule> findByMarried_IdAndScheduleDate(Long marriedId, LocalDate date) {
-    return scheduleJpaRepository.findByMarried_IdAndScheduleDate(marriedId, date);
-  }
-
-  @Override
-  public List<Schedule> findByScheduleDate(LocalDate date) {
-    return scheduleJpaRepository.findByScheduleDate(date);
+  public List<Schedule> findReminderCandidates(LocalDate date) {
+    return scheduleJpaRepository.findReminderCandidates(date);
   }
 
   @Override

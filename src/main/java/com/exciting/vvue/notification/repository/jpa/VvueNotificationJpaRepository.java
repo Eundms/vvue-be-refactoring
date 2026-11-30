@@ -10,6 +10,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface VvueNotificationJpaRepository extends JpaRepository<VvueNotification, Long> {
 
+  @Modifying
+  @Query(value = """
+      insert into push_delivery(device_id,notification_id,attempts,available_at)
+      select id,:notificationId,0,current_timestamp from push_device where user_id=:userId
+      """, nativeQuery = true)
+  int queuePush(Long notificationId, Long userId);
+
   @Query("select coalesce(max(n.id), 0) from VvueNotification n where n.receiverId = :userId")
   long latestId(Long userId);
 

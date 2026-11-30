@@ -9,6 +9,7 @@ micrometer = "1.13.8"
 # eundms-checkstyle = "1.0.4"
 
 [libraries]
+ical4j = { module = "org.mnode.ical4j:ical4j", version = "4.5.0" }
 # Spring Boot
 spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
 spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }

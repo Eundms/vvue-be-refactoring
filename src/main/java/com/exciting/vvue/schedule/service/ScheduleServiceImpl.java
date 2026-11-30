@@ -11,9 +11,11 @@ import com.exciting.vvue.schedule.dto.res.ScheduleDailyResDto;
 import com.exciting.vvue.schedule.dto.res.ScheduleListResDto;
 import com.exciting.vvue.schedule.dto.res.ScheduleResDto;
 import com.exciting.vvue.schedule.model.DateType;
-import com.exciting.vvue.schedule.model.RepeatCycle;
+import com.exciting.vvue.schedule.model.ScheduleOccurrences;
 import com.exciting.vvue.schedule.model.Schedule;
-import java.time.DateTimeException;
+import java.time.Clock;
+import java.time.YearMonth;
+import java.util.Comparator;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -29,15 +31,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ScheduleServiceImpl implements ScheduleService {
 
+  private final Clock clock;
   private final ScheduleRepository scheduleRepository;
   private final MarriedRepository marriedRepository;
   private final UserMemoryRepository userMemoryRepository;
 
   @Override
-  public List<Schedule> getAllAfterNDaySchedule(int dayAfter) {
-    LocalDate dayAfterNDays = LocalDate.now().plusDays(dayAfter);
-    List<Schedule> scheduleList = scheduleRepository.findByScheduleDate(dayAfterNDays);
-    return scheduleList;
+  public List<Schedule> getReminderSchedules(LocalDate date) {
+    return scheduleRepository.findReminderCandidates(date).stream()
+        .filter(schedule -> ScheduleOccurrences.occursOn(schedule, date))
+        .toList();
   }
 
   @Override
@@ -53,9 +56,9 @@ public class ScheduleServiceImpl implements ScheduleService {
         scheduleRepository
             .findById(scheduleId)
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
-    ScheduleResDto scheduleResDto = ScheduleResDto.from(schedule);
-    scheduleResDto.setCommingDate(); // curDate에 가장 최근 날짜를 보내줘야 한다.
-    return scheduleResDto;
+    LocalDate next = ScheduleOccurrences.nextOnOrAfter(schedule, LocalDate.now(clock))
+        .orElse(schedule.getScheduleDate());
+    return ScheduleResDto.from(schedule).setCurDate(next);
   }
 
   // 일정 등록
@@ -146,58 +149,27 @@ public class ScheduleServiceImpl implements ScheduleService {
   @Override
   public ScheduleListResDto getAllSchedule(Married married, long idCursor, int size) {
 
-    ScheduleResDto cursor =
-        ScheduleResDto.from(
-            scheduleRepository
-                .findById(idCursor)
-                .orElse(
-                    Schedule.builder()
-                        .id(Long.valueOf(0))
-                        .married(married)
-                        .scheduleDate(LocalDate.now())
-                        .dateType(DateType.WEDDINGANNIVERSARY)
-                        .repeatCycle(RepeatCycle.NONREPEAT)
-                        .scheduleName("")
-                        .build()));
-    cursor.setCommingDate();
-    // MONTHLY나 YEARLY의 경우 가장 가까운 일정을 나타내야함.
-    List<ScheduleResDto> scheduleResDtoList =
-        scheduleRepository
-            .findByMarriedAndFuture(
-                married.getId(),
-                cursor.getDateType() == DateType.NORMAL ? 1 : 0,
-                LocalDate.parse(cursor.getCurDate(), DateTimeFormatter.ofPattern("yyyy-MM-dd")),
-                cursor.getId(),
-                size + 1)
-            .stream()
-            .map(ScheduleResDto::from)
-            .map(ScheduleResDto::setCommingDate)
-            // 일정과 날짜가 다르면 필터링 해준다.
-            // setCommingDate에 쓰는 LocalDate add가 그 달의 마지막 날을 넘어가면 마지막 날로 변환해주기 때문.
-            // (DB에서 where문으로 필터링 한번 해주지만 확실하게)
-            .filter(
-                scheduleDto ->
-                    LocalDate.parse(
-                            scheduleDto.getScheduleDate(),
-                            DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-                        .getDayOfMonth()
-                        == LocalDate.parse(
-                            scheduleDto.getCurDate(), DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-                        .getDayOfMonth())
-            .collect(Collectors.toList());
-
-    boolean hasNext = true;
-    if (scheduleResDtoList.size() <= size) {
-      hasNext = false;
-    } else {
-      if (!scheduleResDtoList.isEmpty()) {
-        scheduleResDtoList.remove(scheduleResDtoList.size() - 1);
+    LocalDate today = LocalDate.now(clock);
+    List<ScheduleResDto> upcoming = scheduleRepository.findUpcomingCandidates(married.getId(), today)
+        .stream()
+        .flatMap(schedule -> ScheduleOccurrences.nextOnOrAfter(schedule, today).stream()
+            .map(date -> ScheduleResDto.from(schedule).setCurDate(date)))
+        .sorted(Comparator.comparing((ScheduleResDto dto) -> dto.getDateType() == DateType.NORMAL)
+            .thenComparing(ScheduleResDto::getCurDate).thenComparing(ScheduleResDto::getId))
+        .toList();
+    int first = 0;
+    if (idCursor > 0) {
+      for (int i = 0; i < upcoming.size(); i++) {
+        if (upcoming.get(i).getId() == idCursor) {
+          first = i + 1;
+          break;
+        }
       }
     }
-    Long lastId = -1L;
-    if (!scheduleResDtoList.isEmpty()) {
-      lastId = scheduleResDtoList.get(scheduleResDtoList.size() - 1).getId();
-    }
+    int end = first + Math.min(size, upcoming.size() - first);
+    List<ScheduleResDto> scheduleResDtoList = upcoming.subList(first, end);
+    boolean hasNext = end < upcoming.size();
+    long lastId = scheduleResDtoList.isEmpty() ? -1L : upcoming.get(end - 1).getId();
 
     return ScheduleListResDto.builder()
         .scheduleResDtoList(scheduleResDtoList)
@@ -219,27 +191,21 @@ public class ScheduleServiceImpl implements ScheduleService {
   // year년 month월의 모든 스케쥴을 가져온다.
   @Override
   public List<String> getScheduledDateOnCalendar(Long marriedId, int year, int month) {
-    return
-        scheduleRepository.findByMarried_IdAndYearAndMonth(marriedId, year, month).stream()
-            .filter(
-                i -> {
-                  try {
-                    // 실제 있는 날짜인지 확인
-                    LocalDate.of(year, month, i);
-                    return true;
-                  } catch (DateTimeException e) {
-                    // 없는 날짜면 예외처리로 list에 넣지 않는다.
-                    return false;
-                  }
-                })
-            .map(i -> LocalDate.of(year, month, i).toString())
-            .collect(Collectors.toList());
+    YearMonth period = YearMonth.of(year, month);
+    LocalDate start = period.atDay(1);
+    LocalDate end = period.atEndOfMonth();
+    // Each supported rule has at most one occurrence in a calendar month.
+    return scheduleRepository.findCalendarCandidates(marriedId, start, end).stream()
+        .flatMap(schedule -> ScheduleOccurrences.nextOnOrAfter(schedule, start).stream())
+        .filter(date -> !date.isAfter(end))
+        .distinct().sorted().map(LocalDate::toString).toList();
   }
 
   @Override
   public List<ScheduleDailyResDto> getScheduleOnDate(Long marriedId, Long userId, LocalDate date) {
     return
-        scheduleRepository.findByMarried_IdAndScheduleDate(marriedId, date).stream()
+        scheduleRepository.findCalendarCandidates(marriedId, date, date).stream()
+            .filter(schedule -> ScheduleOccurrences.occursOn(schedule, date))
             .map(ScheduleResDto::from)
             .map(scheduleResDto -> scheduleResDto.setCurDate(date)) // curdate로
             .map(
