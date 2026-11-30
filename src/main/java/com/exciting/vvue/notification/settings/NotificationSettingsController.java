@@ -20,6 +20,21 @@ public class NotificationSettingsController {
     return inbox.preferences(AuthContext.getUserId()).orElseGet(NotificationPreferences::new);
   }
 
+  public record QuietHours(String start, String end) {}
+
+  @PutMapping("/quiet")
+  public ResponseEntity<Void> quiet(@RequestBody QuietHours hours) {
+    String start = hours.start(), end = hours.end();
+    String time = "(?:[01][0-9]|2[0-3]):[0-5][0-9]";
+    if ((start == null) != (end == null) || (start != null &&
+        (!start.matches(time) || !end.matches(time) || start.equals(end)))) return ResponseEntity.badRequest().build();
+    db.update("""
+        insert into notification_preferences(user_id,reminder_mask,quiet_start,quiet_end) values(?,130,?,?)
+        on duplicate key update quiet_start=values(quiet_start),quiet_end=values(quiet_end)
+        """, AuthContext.getUserId(), start, end);
+    return ResponseEntity.noContent().build();
+  }
+
   @PutMapping("/reminders")
   public ResponseEntity<Void> reminders(@RequestBody Set<Integer> days) {
     if (days == null || days.stream().anyMatch(d -> d == null || !Set.of(0,1,7).contains(d)))

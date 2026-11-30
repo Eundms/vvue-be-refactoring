@@ -43,6 +43,8 @@ public class VvueNotificationRepositoryImpl implements VvueNotificationRepositor
   @org.springframework.transaction.annotation.Transactional
   public void save(VvueNotification vvueNotification) {
     var saved = vvueNotificationJpaRepository.save(vvueNotification);
+    if (vvueNotificationJpaRepository.preferences(saved.getReceiverId())
+        .map(com.exciting.vvue.notification.settings.NotificationPreferences::quietNow).orElse(false)) return;
     vvueNotificationJpaRepository.queuePush(saved.getId(), saved.getReceiverId());
   }
 }
