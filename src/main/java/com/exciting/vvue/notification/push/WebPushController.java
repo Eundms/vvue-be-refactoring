@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import nl.martijndwars.webpush.Utils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,9 @@ import org.springframework.web.bind.annotation.*;
 public class WebPushController {
   private final JdbcTemplate db;
   private final WebPushSender sender;
+
+  @Value("${vvue.push.chromium-staging:false}")
+  private boolean chromiumStaging;
 
   record Keys(String p256dh, String auth) {}
 
@@ -73,7 +77,7 @@ public class WebPushController {
     return owned ? ResponseEntity.noContent().build() : ResponseEntity.status(409).build();
   }
 
-  static boolean validEndpoint(String endpoint) {
+  private boolean validEndpoint(String endpoint) {
     if (endpoint == null || endpoint.length() > 2048) return false;
     URI uri = URI.create(endpoint);
     String host = uri.getHost();
@@ -84,6 +88,10 @@ public class WebPushController {
         && host != null
         && (Set.of("fcm.googleapis.com", "web.push.apple.com", "updates.push.services.mozilla.com")
                 .contains(host)
+            || (chromiumStaging
+                && host.equals("jmt17.google.com")
+                && uri.getRawQuery() == null
+                && uri.getRawPath().matches("/fcm/send/[A-Za-z0-9_:-]+"))
             || host.endsWith(".notify.windows.com")
             || host.endsWith(".push.apple.com"));
   }
