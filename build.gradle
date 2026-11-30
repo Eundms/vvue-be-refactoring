@@ -96,3 +96,12 @@ tasks.named('test') {
 
 //// build 시 check 단계에서 자동 실행
 //check.dependsOn(tasks.named('runEundmsCheckstyle'))
+
+tasks.register('localReminderHarnessJar', Jar) {
+    dependsOn testClasses
+    archiveFileName = 'local-reminder.jar'
+    destinationDirectory = layout.buildDirectory.dir('harness')
+    from(sourceSets.test.output) {
+        include 'vvue/harness/LocalReminderDelivery*.class'
+    }
+}
