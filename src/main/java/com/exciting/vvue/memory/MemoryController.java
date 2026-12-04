@@ -8,6 +8,15 @@ import com.exciting.vvue.memory.dto.req.MemoryCreateResDto;
 import com.exciting.vvue.memory.dto.res.MemoryAlbumResDto;
 import com.exciting.vvue.memory.dto.res.MemoryResDto;
 import com.exciting.vvue.user.model.User;
+import com.exciting.vvue.memory.repository.jpa.UserMemoryJpaRepository;
+import com.exciting.vvue.memory.repository.jpa.PlaceMemoryJpaRepository;
+import com.exciting.vvue.common.exception.ErrorCode;
+import com.exciting.vvue.common.exception.VvueException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PutMapping;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +37,24 @@ public class MemoryController implements MemoryApi {
   private final com.exciting.vvue.notification.NotificationService notifications;
   private final MemoryService memoryService;
   private final MarriedService marriedService;
+
+  private final UserMemoryJpaRepository dayNotes;
+  private final PlaceMemoryJpaRepository placeNotes;
+
+  public enum NoteKind { day, place }
+  public record EditNote(@NotBlank @Size(max = 255) String comment) {}
+
+  @PutMapping("/{memoryId}/notes/{kind}/{entryId}")
+  @Transactional
+  public void editNote(@PathVariable Long memoryId, @PathVariable NoteKind kind,
+      @PathVariable Long entryId, @Valid @RequestBody EditNote note) {
+    Long authorId = AuthContext.getUserId();
+    int updated = switch (kind) {
+      case day -> dayNotes.editOwnComment(memoryId, entryId, authorId, note.comment().strip());
+      case place -> placeNotes.editOwnComment(memoryId, entryId, authorId, note.comment().strip());
+    };
+    if (updated == 0) throw new VvueException(ErrorCode.MEMORY_NOT_FOUND);
+  }
 
   @PostMapping
   @Override

@@ -106,6 +106,31 @@ public class MemoryAddSelectTest {
   }
 
   @Test
+  void editOnlyOwnNotes() throws Exception {
+    for (long author : List.of(1L, 2L)) {
+      addMemoryTest(author, prepareReqMemory(author, 0, 0));
+    }
+    var detail = getMemoryTest(1L, 1L);
+    var day = detail.getUserMemories().stream().filter(n -> n.getUser().getId().equals(1L)).findFirst().orElseThrow();
+    var place = detail.getPlaceMemories().get(0).getComments().stream()
+        .filter(n -> n.getUser().getId().equals(1L)).findFirst().orElseThrow();
+    for (String path : List.of("day/" + day.getId(), "place/" + place.getId())) {
+      for (long author : List.of(1L, 2L)) {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put("/memory/1/notes/" + path)
+                .header("Authorization", authed.get(author).getAccessToken())
+                .contentType("application/json").content("{\"comment\":\"edited-" + author + "\"}"))
+            .andExpect(author == 1 ? status().isOk() : status().is4xxClientError());
+      }
+    }
+    var updated = getMemoryTest(1L, 2L);
+    assertThat(updated.getUserMemories()).filteredOn(n -> n.getId().equals(day.getId()))
+        .extracting(UserMemoryResDto::getComment).containsExactly("edited-1");
+    assertThat(updated.getPlaceMemories().get(0).getComments()).filteredOn(n -> n.getId().equals(place.getId()))
+        .extracting(PlaceCommentResDto::getComment).containsExactly("edited-1");
+  }
+
+  @Test
   void 추억작성_테스트() throws Exception {
 
     MemoryAddReqDto reqDto = prepareReqMemory(1L, 0, 0);
