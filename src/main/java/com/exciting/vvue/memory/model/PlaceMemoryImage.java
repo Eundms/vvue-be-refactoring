@@ -1,7 +1,6 @@
 package com.exciting.vvue.memory.model;
 
 import com.exciting.vvue.picture.model.Picture;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -33,7 +32,7 @@ public class PlaceMemoryImage {
   @JoinColumn(name = "placememory_id", nullable = false)
   private PlaceMemory placeMemory;
 
-  @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "picture_id", nullable = false)
   private Picture picture;
 

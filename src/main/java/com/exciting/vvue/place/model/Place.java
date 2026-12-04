@@ -57,8 +57,31 @@ public class Place {
       throw new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PLACE_REQUIRED);
     // Provider IDs are positive. Keep a couple's named stops in a separate namespace.
     String key = coupleId + ":" + request.getPlace_name().strip();
+    if (request.getX() != null && !request.getX().isBlank()) {
+      key += ":" + coordinate(request.getX(), 180) + ":" + coordinate(request.getY(), 90);
+    } else if (request.getY() != null && !request.getY().isBlank()) {
+      throw new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PLACE_REQUIRED);
+    }
     return java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8))
         .getMostSignificantBits() | Long.MIN_VALUE;
+  }
+
+  private static BigDecimal coordinate(String value, int limit) {
+    try {
+      BigDecimal number = new BigDecimal(value == null ? "" : value);
+      if (number.abs().compareTo(BigDecimal.valueOf(limit)) <= 0) return number.stripTrailingZeros();
+    } catch (NumberFormatException ignored) {
+      // Report malformed coordinates as an invalid place.
+    }
+    throw new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PLACE_REQUIRED);
+  }
+
+  public static Place named(long id, PlaceReqDto request) {
+    var builder = Place.builder().id(id).placeName(request.getPlace_name().strip());
+    if (request.getX() != null && !request.getX().isBlank()) {
+      builder.x(coordinate(request.getX(), 180)).y(coordinate(request.getY(), 90));
+    }
+    return builder.build();
   }
 
   public static Place from(PlaceReqDto placeReqDto) {

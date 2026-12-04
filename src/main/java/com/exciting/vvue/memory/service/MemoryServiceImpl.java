@@ -22,6 +22,7 @@ import com.exciting.vvue.user.model.User;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -76,41 +77,37 @@ public class MemoryServiceImpl implements MemoryService {
       throw new VvueException(ErrorCode.USER_MEMORY_ALREADY_EXISTS);
     }
     String comment = memoryAddReqDto.getComment();
-    Picture userMemoryPicture = pictureRepository.findById(memoryAddReqDto.getPictureId())
-        .orElseThrow(
-            () -> new VvueException(ErrorCode.PICTURE_NOT_FOUND));
+    List<PlaceMemoryReqDto> placeMemoryReqDtos = memoryAddReqDto.getPlaceMemories();
+    Set<Long> pictureIds = placeMemoryReqDtos.stream()
+        .flatMap(req -> req.getPictureIds().stream()).collect(Collectors.toSet());
+    pictureIds.add(memoryAddReqDto.getPictureId());
+    Map<Long, Picture> pictureMap = pictureRepository.lockForMemory(pictureIds).stream()
+        .collect(Collectors.toMap(Picture::getId, Function.identity()));
+    Picture userMemoryPicture = pictureMap.get(memoryAddReqDto.getPictureId());
+    if (userMemoryPicture == null) {
+      throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
+    }
 
     userMemoryRepository.save(
         UserMemory.with(comment, userMemoryPicture, scheduleMemory, user));
 
     // PlaceMemory 저장
-    List<PlaceMemoryReqDto> placeMemoryReqDtos = memoryAddReqDto.getPlaceMemories();
     // 미리 Place 및 Picture 조회
     Set<Long> placeIds = placeMemoryReqDtos.stream()
         .map(req -> Place.memoryPlaceId(req.getPlace(), userMarried.getId()))
         .collect(Collectors.toSet());
-    Set<Long> pictureIds = placeMemoryReqDtos.stream()
-        .flatMap(req -> req.getPictureIds().stream())
-        .collect(Collectors.toSet());
-
     Map<Long, Place> placeMap = placeRepository.findAllById(new ArrayList<>(placeIds)).stream()
         .collect(Collectors.toMap(Place::getId, Function.identity()));
-    Map<Long, Picture> pictureMap = pictureRepository.findAllById(pictureIds).stream()
-        .collect(Collectors.toMap(Picture::getId, Function.identity()));
-
-    // PlaceMemory 및 PlaceMemoryImage 저장
     List<PlaceMemory> placeMemories = new ArrayList<>();
     List<PlaceMemoryImage> placeMemoryImages = new ArrayList<>();
-
     for (PlaceMemoryReqDto placeMemoryReqDto : placeMemoryReqDtos) {
       Long placeId = Place.memoryPlaceId(placeMemoryReqDto.getPlace(), userMarried.getId());
       Place place = placeMap.computeIfAbsent(placeId, id -> placeRepository.save(id > 0
           ? Place.from(placeMemoryReqDto.getPlace())
-          : Place.builder().id(id).placeName(placeMemoryReqDto.getPlace().getPlace_name().strip()).build()));
+          : Place.named(id, placeMemoryReqDto.getPlace())));
 
       PlaceMemory placeMemory = PlaceMemory.with(placeMemoryReqDto, scheduleMemory, place, user);
       placeMemories.add(placeMemory);
-
       for (Long pictureId : placeMemoryReqDto.getPictureIds()) {
         Picture picture = pictureMap.get(pictureId);
         if (picture != null) {
@@ -183,7 +180,15 @@ public class MemoryServiceImpl implements MemoryService {
     if (!scheduleMemory.get().getMarried().isMarried(userId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
+    var visit = scheduleMemory.get();
+    Set<Long> photos = new HashSet<>();
+    visit.getUserMemories().forEach(entry -> photos.add(entry.getPicture().getId()));
+    visit.getPlaceMemories().forEach(place -> place.getPlaceMemoryImageList()
+        .forEach(image -> photos.add(image.getPicture().getId())));
+
+    if (!photos.isEmpty()) pictureRepository.lockForMemory(photos);
     scheduleMemoryRepository.deleteById(memoryId);
+    if (!photos.isEmpty()) pictureRepository.markUnusedDeleted(photos);
   }
 
   @Override

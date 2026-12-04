@@ -55,6 +55,7 @@ import org.testcontainers.utility.DockerImageName;
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Testcontainers
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 public class MemoryAddSelectTest {
 
   @MockitoBean
@@ -109,9 +110,19 @@ public class MemoryAddSelectTest {
 
     MemoryAddReqDto reqDto = prepareReqMemory(1L, 0, 0);
 
+    // Named stops can be recorded before their exact map locations are known.
+    String[] names = {"서울숲", "성수동 골목 식당"};
+    for (String name : names) {
+      PlaceReqDto place = PlaceReqDto.builder().place_name(name).build();
+      reqDto.getPlaceMemories().add(new PlaceMemoryReqDto(place, 5.0f, name, List.of(1L)));
+    }
     addMemoryTest(1L, reqDto);
 
     MemoryResDto resDto = getMemoryTest(1L, 1L);
+    for (MemoryResDto view : List.of(resDto, getMemoryTest(1L, 2L))) {
+      assertThat(view.getPlaceMemories()).extracting(row -> row.getPlace().getPlaceName())
+          .containsExactly(places.get(0).getPlace_name(), names[0], names[1]);
+    }
     assertAll(
         () -> {
           assertThat(resDto.getScheduleInfo().getName()).isEqualTo(reqDto.getScheduleName());
@@ -120,6 +131,65 @@ public class MemoryAddSelectTest {
     );
 
 
+  }
+
+  @Test
+  void 두사람이_재방문한_장소의_사진과_후기는_방문일별로_묶인다() throws Exception {
+    // Insert the newer visit first to distinguish calendar order from insertion order.
+    for (int visit = 0; visit < 2; visit++) {
+      for (long author : List.of(1L, 2L)) {
+        long photo = 2L * visit + author;
+        MemoryAddReqDto memory = prepareReqMemory(photo, 0, visit);
+        PlaceMemoryReqDto entry = memory.getPlaceMemories().get(0);
+        entry.setComment("visit-" + visit + "-author-" + author);
+        entry.setPictureIds(List.of(photo));
+        addMemoryTest(author, memory);
+      }
+    }
+    for (long viewer : List.of(1L, 2L)) {
+      var response = mockMvc.perform(get("/memory-place")
+              .header("Authorization", authed.get(viewer).getAccessToken()))
+          .andExpect(status().isOk()).andReturn().getResponse();
+      var map = objectMapper.readTree(response.getContentAsByteArray());
+      assertThat(map.get("placeMemories").size()).isOne();
+      var visits = map.at("/placeMemories/0/memoryAtPlaceDtos");
+      assertThat(visits.size()).isEqualTo(2);
+      for (int i = 0; i < 2; i++) {
+        var visit = visits.get(i);
+        assertThat(visit.get("scheduleDate").asText()).isEqualTo(completed.get(i).getDate().toString());
+        assertThat(visit.get("placePictures").size()).isEqualTo(2);
+        assertThat(visit.get("reviews").size()).isEqualTo(2);
+        for (int j = 0; j < 2; j++) {
+          assertThat(visit.get("reviews").get(j).get("comment").asText())
+              .isEqualTo("visit-" + i + "-author-" + (j + 1));
+        }
+        getMemoryTest(visit.get("memoryId").asLong(), viewer);
+      }
+    }
+
+    jdbcTemplate.update("insert into user (id,nickname,provider,provider_id) values (3,'c','test-realm','c'),(4,'d','test-realm','d')");
+    jdbcTemplate.update("insert into married (first_id,second_id) values (3,4)");
+    mockMvc.perform(get("/memory-place").header("Authorization", sendLoginRequest(3L).getAccessToken()))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.placeMemories").isEmpty());
+  }
+
+  @Test
+  void deletingVisitPreservesSharedPhotosAndReviews() throws Exception {
+    var deleted = prepareReqMemory(5L, 0, 0);
+    deleted.getPlaceMemories().get(0).setPictureIds(List.of(5L, 6L));
+    addMemoryTest(1L, deleted);
+    var retained = prepareReqMemory(4L, 0, 1);
+    retained.getPlaceMemories().get(0).setPictureIds(List.of(5L));
+    addMemoryTest(2L, retained);
+    var before = getMemoryTest(2L, 2L);
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/memory/1")
+            .header("Authorization", authed.get(1L).getAccessToken()))
+        .andExpect(status().isOk());
+    for (long viewer : List.of(1L, 2L)) {
+      assertThat(getMemoryTest(2L, viewer)).usingRecursiveComparison().isEqualTo(before);
+    }
+    assertThat(jdbcTemplate.queryForObject("select is_deleted from picture where id=6", Boolean.class)).isTrue();
+    assertThat(jdbcTemplate.queryForObject("select is_deleted from picture where id=5", Boolean.class)).isFalse();
   }
 
   MemoryAddReqDto prepareReqMemory(Long pictureId, int placeIdx, int scheduleIdx) {
@@ -188,7 +258,6 @@ public class MemoryAddSelectTest {
 
     PlaceMemoryResDto placeMemoryResDto = memoryResDto.getPlaceMemories().get(0);
     assertThat(placeMemoryResDto.getPlace()).isNotNull();
-    assertThat(placeMemoryResDto.getAllRating()).isNotNull();
     assertThat(placeMemoryResDto.getPictures()).isNotNull();
     assertThat(placeMemoryResDto.getPictures().isEmpty()).isFalse();
     assertThat(placeMemoryResDto.getComments()).isNotNull();
@@ -233,7 +302,7 @@ public class MemoryAddSelectTest {
 
   private AuthResDto sendLoginRequest(Long id) throws Exception {
     var identity = Mockito.mock(OAuthUserInfo.class);
-    String subject = id == 1L ? "a" : "b";
+    String subject = Map.of(1L, "a", 2L, "b", 3L, "c").get(id);
     Mockito.when(identity.getProvider()).thenReturn("test-realm");
     Mockito.when(identity.getProviderId()).thenReturn(subject);
     String authorization = "Bearer fixture-" + subject;

@@ -46,6 +46,7 @@ public class ScheduleMemory {
   private Long scheduleId;
   private String scheduleName;
 
+  @org.hibernate.annotations.JdbcType(com.exciting.vvue.common.persistence.CalendarDateJdbcType.class)
   @Column(name = "schedule_date")
   private LocalDate scheduleDate;
 

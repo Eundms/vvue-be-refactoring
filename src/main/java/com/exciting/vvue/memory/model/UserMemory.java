@@ -54,7 +54,7 @@ public class UserMemory {
   private User user;
   private String comment;
 
-  @OneToOne(fetch = FetchType.LAZY, orphanRemoval = true)
+  @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "picture_id", nullable = false)
   private Picture picture;
 
