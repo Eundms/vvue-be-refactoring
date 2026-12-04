@@ -16,4 +16,8 @@ public class MemoryAtPlaceDto {
   private String scheduleName;
   private LocalDate scheduleDate;
   private List<PictureDto> placePictures;
+  private List<Review> reviews;
+  private PictureDto visitCover;
+
+  public record Review(Long authorId, String nickname, String comment) {}
 }

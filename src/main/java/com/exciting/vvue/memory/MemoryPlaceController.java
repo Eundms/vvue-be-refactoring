@@ -26,8 +26,14 @@ public class MemoryPlaceController implements MemoryPlaceApi {
   @Override
   public PlaceMemoryMapResDto searchMemoryPlace(
       @RequestParam(required = false) MemoryPlaceFindDto findCondition) {
-    Long marriedId = marriedService.getMarriedIdByUserId(AuthContext.getUserId());
-    List<PlaceMemoryToMapDto> placeMemories = memoryPlaceService.getMemoriablePlaceByMarriedId(marriedId, findCondition);
-    return PlaceMemoryMapResDto.of(placeMemories);
+    Long viewer = AuthContext.getUserId();
+    var couple = marriedService.getMarriedByUserIdWithDetails(viewer);
+    if (couple == null) return PlaceMemoryMapResDto.of(List.of(), List.of());
+    var participants = java.util.stream.Stream.of(couple.getFirst(), couple.getSecond())
+        .filter(java.util.Objects::nonNull)
+        .map(user -> new PlaceMemoryMapResDto.Participant(user.getId(), user.getNickname(), viewer.equals(user.getId())))
+        .toList();
+    List<PlaceMemoryToMapDto> placeMemories = memoryPlaceService.getMemoriablePlaceByMarriedId(couple.getId(), findCondition);
+    return PlaceMemoryMapResDto.of(placeMemories, participants);
   }
 }

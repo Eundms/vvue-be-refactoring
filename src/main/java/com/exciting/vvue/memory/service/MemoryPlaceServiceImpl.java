@@ -24,6 +24,7 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
   private final PlaceMemoryJpaRepository placeMemoryJpaRepository;
 
   @Override
+  @org.springframework.transaction.annotation.Transactional(readOnly = true)
   public List<PlaceMemoryToMapDto> getMemoriablePlaceByMarriedId(Long marriedId,
       MemoryPlaceFindDto findCondition) {
     List<PlaceMemory> placeMemories = placeMemoryJpaRepository.findAllByMarriedId(marriedId);
@@ -42,27 +43,26 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
               .map(scheduleEntry -> {
                 Long scheduleId = scheduleEntry.getKey();
                 List<PlaceMemory> scheduleMemoryList = scheduleEntry.getValue();
-                // 모든 scheduleMemory에 대해 정보를 추출
-                String scheduleName = scheduleMemoryList.stream()
-                    .findFirst() // 첫 번째 값을 가져오는 대신 stream을 이용해 적절한 값을 찾음
-                    .map(pm -> pm.getScheduleMemory().getScheduleName())
-                    .orElse("Unknown Schedule");
-
-                LocalDate scheduleDate = scheduleMemoryList.stream()
-                    .findFirst() // 첫 번째 값을 가져오는 대신 stream을 이용해 적절한 값을 찾음
-                    .map(pm -> pm.getScheduleMemory().getScheduleDate())
-                    .orElse(LocalDate.now()); // 기본값을 설정할 수 있음
-
-                // 장소 사진 정보
-                List<PictureDto> placePictures = scheduleMemoryList.stream()
+                var visit = scheduleMemoryList.get(0).getScheduleMemory();
+                var photos = scheduleMemoryList.stream()
                     .flatMap(pm -> pm.getPlaceMemoryImageList().stream())
-                    .map(image -> new PictureDto(image.getPicture().getId(),
-                        image.getPicture().getUrl()))
-                    .collect(Collectors.toList());
-
-                // MemoryAtPlaceDto 생성
-                return new MemoryAtPlaceDto(scheduleId, scheduleName, scheduleDate, placePictures);
+                    .sorted(Comparator.comparing(image -> image.getId()))
+                    .map(image -> PictureDto.from(image.getPicture()))
+                    .toList();
+                var reviews = scheduleMemoryList.stream()
+                    .filter(pm -> pm.getComment() != null && !pm.getComment().isBlank())
+                    .sorted(Comparator.comparing(PlaceMemory::getId))
+                    .map(pm -> new MemoryAtPlaceDto.Review(pm.getUser().getId(), pm.getUser().getNickname(), pm.getComment()))
+                    .toList();
+                var cover = photos.isEmpty() ? visit.getUserMemories().stream()
+                    .filter(memory -> memory.getPicture() != null)
+                    .min(Comparator.comparing(memory -> memory.getId()))
+                    .map(memory -> PictureDto.from(memory.getPicture())).orElse(null) : null;
+                return new MemoryAtPlaceDto(scheduleId, visit.getScheduleName(), visit.getScheduleDate(),
+                    photos, reviews, cover);
               })
+              .sorted(Comparator.comparing(MemoryAtPlaceDto::getScheduleDate)
+                  .thenComparing(MemoryAtPlaceDto::getMemoryId).reversed())
               .toList();
           return new PlaceMemoryToMapDto(placeResDto, memoryAtPlaceDtos);
         }).collect(Collectors.toCollection(java.util.ArrayList::new));

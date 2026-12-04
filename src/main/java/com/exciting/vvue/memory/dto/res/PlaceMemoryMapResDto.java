@@ -16,7 +16,11 @@ public class PlaceMemoryMapResDto {
   @Schema(description = "장소별 추억 목록")
   private List<PlaceMemoryToMapDto> placeMemories;
 
-  public static PlaceMemoryMapResDto of(List<PlaceMemoryToMapDto> placeMemories) {
-    return new PlaceMemoryMapResDto(placeMemories.size(), placeMemories);
+  private List<Participant> participants;
+
+  public record Participant(Long id, String nickname, boolean viewer) {}
+
+  public static PlaceMemoryMapResDto of(List<PlaceMemoryToMapDto> places, List<Participant> participants) {
+    return new PlaceMemoryMapResDto(places.size(), places, participants);
   }
 }

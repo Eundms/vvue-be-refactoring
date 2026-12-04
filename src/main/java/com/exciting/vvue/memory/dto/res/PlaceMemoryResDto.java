@@ -17,16 +17,14 @@ import lombok.ToString;
 public class PlaceMemoryResDto {
 
   private PlaceResDto place; // 장소
-  private Float allRating; // 장소별 별점
   private List<PictureDto> pictures; // 장소별 이미지 리스트
 
   private List<PlaceCommentResDto> comments;
 
   @Builder
-  public PlaceMemoryResDto(PlaceResDto place, Float allRating, List<PictureDto> pictures,
+  public PlaceMemoryResDto(PlaceResDto place, List<PictureDto> pictures,
       List<PlaceCommentResDto> comments) {
     this.place = place;
-    this.allRating = allRating;
     this.pictures = pictures;
     this.comments = comments;
   }
@@ -48,22 +46,6 @@ public class PlaceMemoryResDto {
             (existing, replacement) -> existing
         ));
 
-    // 3. 장소 ID 별로 평균 rating 계산
-    Map<Long, Float> ratings = placeMemories.stream()
-        .collect(
-            Collectors.groupingBy(
-                x -> x.getPlace().getId(),
-                Collectors.averagingDouble(PlaceMemory::getRating)
-            )
-        )
-        .entrySet()
-        .stream()
-        .collect(Collectors.toMap(
-            Map.Entry::getKey,
-            entry -> entry.getValue().floatValue()
-        ));
-
-    // 4. 장소 ID 별로 관련 사진 리스트
     Map<Long, List<PictureDto>> pictures = placeMemories.stream()
         .collect(
             Collectors.groupingBy(
@@ -75,14 +57,12 @@ public class PlaceMemoryResDto {
                 )
             )
         );
-    // 5. PlaceMemoryResDto 생성
     return placeMemories.stream()
         .sorted(java.util.Comparator.comparing(PlaceMemory::getId))
         .map(memory -> memory.getPlace().getId())
         .distinct()
         .map(placeId -> PlaceMemoryResDto.builder()
             .place(places.get(placeId))
-            .allRating(ratings.get(placeId))
             .pictures(pictures.get(placeId))
             .comments(comments.get(placeId))
             .build())
