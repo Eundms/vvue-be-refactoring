@@ -2,6 +2,7 @@ package com.exciting.vvue.married;
 
 import com.exciting.vvue.married.dto.MarriedDto;
 import com.exciting.vvue.married.dto.MarriedModifyDto;
+import com.exciting.vvue.married.dto.PartnerProfileDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,6 +20,9 @@ public interface MarriedApi {
       @ApiResponse(responseCode = "404", description = "부부가 아님")
   })
   MarriedDto getMarriedInfo();
+
+  @Operation(summary = "연결된 상대방 프로필 조회")
+  PartnerProfileDto getPartnerProfile();
 
   @Operation(summary = "부부 정보 수정", description = "결혼기념일 미수정시 null로, 사진 미수정시 0 이하의 값으로 보낼 것")
   @ApiResponses({

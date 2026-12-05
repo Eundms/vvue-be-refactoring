@@ -5,6 +5,7 @@ import com.exciting.vvue.common.exception.ErrorCode;
 import com.exciting.vvue.common.exception.VvueException;
 import com.exciting.vvue.married.dto.MarriedDto;
 import com.exciting.vvue.married.dto.MarriedModifyDto;
+import com.exciting.vvue.married.dto.PartnerProfileDto;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.schedule.ScheduleService;
 import lombok.RequiredArgsConstructor;
@@ -27,12 +28,24 @@ public class MarriedController implements MarriedApi {
   @GetMapping("/info")
   @Override
   public MarriedDto getMarriedInfo() {
+    return MarriedDto.from(requireMarried(AuthContext.getUserId()));
+  }
+
+  @GetMapping("/partner-profile")
+  @Override
+  public PartnerProfileDto getPartnerProfile() {
     Long userId = AuthContext.getUserId();
+    Married couple = requireMarried(userId);
+    return PartnerProfileDto.from(couple.getFirst().getId().equals(userId)
+        ? couple.getSecond() : couple.getFirst());
+  }
+
+  private Married requireMarried(Long userId) {
     Married marriedInfo = marriedService.getMarriedByUserIdWithDetails(userId);
     if (marriedInfo == null) {
       throw new VvueException(ErrorCode.MARRIED_INFO_NOT_FOUND);
     }
-    return MarriedDto.from(marriedInfo);
+    return marriedInfo;
   }
 
   @PutMapping("/info")
