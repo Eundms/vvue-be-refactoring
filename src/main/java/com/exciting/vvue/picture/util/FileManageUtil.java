@@ -25,6 +25,7 @@ public class FileManageUtil {
   private String endpoint;
 
   private final S3Client s3Client;
+  private final com.exciting.vvue.picture.service.PhotoObjectCleanup cleanup;
 
   @Value("${cloud.aws.s3.bucket}")
   private String bucketName;
@@ -37,7 +38,9 @@ public class FileManageUtil {
   public String uploadFile(MultipartFile multipartFile, String uploadFilePath)
  {
     String keyName = uploadFilePath + "/" + UUID.randomUUID() + ".webp";
+    String pictureUrl = endpoint.isBlank() ? CLOUDFRONT_DOMAIN + "/" + keyName : keyName;
     try (SanitizedImage image = SanitizedImage.from(multipartFile)) {
+      cleanup.reserve(keyName, pictureUrl);
       PutObjectRequest request = PutObjectRequest.builder().bucket(bucketName).key(keyName)
           .contentType("image/webp").build();
       s3Client.putObject(request, RequestBody.fromFile(image.path()));
@@ -45,8 +48,7 @@ public class FileManageUtil {
       throw new VvueException(ErrorCode.FILE_UPLOAD_FAILED);
     }
 
-    if (!endpoint.isBlank()) return keyName;
-    return CLOUDFRONT_DOMAIN + "/" + keyName;
+    return pictureUrl;
   }
 
   /**

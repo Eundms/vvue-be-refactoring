@@ -47,11 +47,11 @@ class PictureAccessTest {
     access.require(shared, 2L, false);
     AuthContext.setUserId(1L);
     try {
-      when(pictures.findAllById(any())).thenReturn(List.of(own, other), List.of(own, shared));
+      when(pictures.lockForMemory(any())).thenReturn(List.of(own, other), List.of(own, shared));
       assertThatThrownBy(() -> service.deleteMulti(List.of(10L, 12L))).isInstanceOf(VvueException.class);
-      verify(pictures, never()).deleteAll(anyIterable());
+      verify(pictures, never()).markUnusedDeleted(anyCollection());
       service.deleteMulti(List.of(10L, 11L));
-      verify(pictures).deleteAll(List.of(own, shared));
+      verify(pictures).markUnusedDeleted(java.util.Set.of(10L, 11L));
     } finally {
       AuthContext.clear();
     }

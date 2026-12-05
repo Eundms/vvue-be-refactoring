@@ -39,7 +39,7 @@ public class Married {
   @JdbcType(CalendarDateJdbcType.class)
   private LocalDate homeDayDate;
 
-  @OneToOne(orphanRemoval = true, fetch = FetchType.LAZY)
+  @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "picture_id")
   private Picture picture; // pictureId
 

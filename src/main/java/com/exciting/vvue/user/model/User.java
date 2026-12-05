@@ -61,7 +61,7 @@ public class User {
 
   @Enumerated(value = EnumType.STRING)
   private Gender gender;
-  @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+  @OneToOne(fetch = FetchType.EAGER)
   @JoinColumn(name = "picture_id")
   private Picture picture; // pictureId
 

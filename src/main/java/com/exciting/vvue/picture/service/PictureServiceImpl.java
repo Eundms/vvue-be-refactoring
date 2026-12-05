@@ -66,9 +66,9 @@ public class PictureServiceImpl implements PictureService {
     if (ids == null || ids.isEmpty() || ids.stream().anyMatch(java.util.Objects::isNull))
       throw new VvueException(ErrorCode.FILE_DELETE_FAILED);
     var distinct = new java.util.LinkedHashSet<>(ids);
-    var pictures = pictureRepository.findAllById(distinct);
+    var pictures = pictureRepository.lockForMemory(distinct);
     if (pictures.size() != distinct.size()) throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
     pictures.forEach(picture -> access.require(picture, user, false));
-    pictureRepository.deleteAll(pictures);
+    pictureRepository.markUnusedDeleted(distinct);
   }
 }
