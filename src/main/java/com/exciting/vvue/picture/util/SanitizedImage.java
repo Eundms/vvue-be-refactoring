@@ -1,6 +1,8 @@
 package com.exciting.vvue.picture.util;
 
 import java.io.IOException;
+import com.exciting.vvue.common.exception.ErrorCode;
+import com.exciting.vvue.common.exception.VvueException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Semaphore;
@@ -22,7 +24,7 @@ record SanitizedImage(Path path) implements AutoCloseable {
               .redirectError(ProcessBuilder.Redirect.DISCARD).start();
           try {
             if (!child.waitFor(45, TimeUnit.SECONDS) || child.exitValue() != 0 || Files.size(output) == 0)
-              throw new IOException("Unsupported or invalid photo");
+              throw new VvueException(ErrorCode.BAD_REQUEST, "지원하지 않는 사진 형식이거나 이미지 처리 한도를 초과했어요.");
           } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("Image processing interrupted", e);
