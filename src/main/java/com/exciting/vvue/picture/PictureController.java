@@ -105,9 +105,6 @@ public class PictureController implements PictureApi {
   @DeleteMapping("/single/{pictureId}")
   @Override
   public void delete(@PathVariable("pictureId") Long id) {
-    if (pictureService.getSingle(id) == null) {
-      throw new VvueException(ErrorCode.FILE_DELETE_FAILED);
-    }
     pictureService.deleteSingle(id);
   }
 

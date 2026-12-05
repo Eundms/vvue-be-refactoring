@@ -37,6 +37,21 @@ public class Picture {
     return url != null && url.startsWith("image/");
   }
 
+  public String storageKey() {
+    if (isLocalObject()) return url;
+    if (url == null) return "";
+    try {
+      String path = java.net.URI.create(url).getPath();
+      return path != null && path.startsWith("/image/") ? path.substring(1) : "";
+    } catch (IllegalArgumentException invalid) {
+      return "";
+    }
+  }
+
+  public boolean isProfilePhoto() {
+    return accessLevel == AccessLevel.PUBLIC && storageKey().startsWith("image/user/");
+  }
+
   public String objectKey() {
     return url;
   }
