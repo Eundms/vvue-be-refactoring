@@ -194,7 +194,7 @@ public class MemoryConcurrencyTest {
 
     resultActions.andExpect(status().isOk())
         .andExpect(jsonPath("$.userId").exists())
-        .andExpect(jsonPath("$.refreshToken").exists())
+        .andExpect(jsonPath("$.refreshToken").doesNotExist())
         .andExpect(jsonPath("$.accessToken").exists())
         .andExpect(jsonPath("$.stage").exists());
 
