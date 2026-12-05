@@ -44,7 +44,12 @@ public class MarriedServiceImpl implements MarriedService {
           .orElseThrow(() -> new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PICTURE_NOT_FOUND));
     }
 
-    return marriedRepository.updateAndReturnId(userId, marriedModifyDto.getMarriedDay(), picture);
+    Married couple = marriedRepository.findByUserIdWithDetails(userId);
+    Picture previous = couple == null ? null : couple.getPicture();
+    Long id = marriedRepository.updateAndReturnId(userId, marriedModifyDto.getMarriedDay(), picture);
+    if (previous != null && previous != picture)
+      pictureRepository.markUnusedDeleted(java.util.List.of(previous.getId()));
+    return id;
   }
 
   @Override

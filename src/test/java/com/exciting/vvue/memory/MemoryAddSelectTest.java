@@ -254,6 +254,38 @@ public class MemoryAddSelectTest {
         .andExpect(status().isOk()).andExpect(jsonPath("$.placeMemories").isEmpty());
   }
 
+  @Autowired private com.exciting.vvue.picture.service.PhotoObjectCleanup photoCleanup;
+  @MockitoBean private software.amazon.awssdk.services.s3.S3Client objectStore;
+
+  @Test
+  void anotherCouplesPhotoCannotBeAttached() throws Exception {
+    jdbcTemplate.update("update picture set url='image/married/2/foreign' where id=6");
+    var request = prepareReqMemory(1L, 0, 0);
+    request.getPlaceMemories().getFirst().setPictureIds(List.of(6L));
+    mockMvc.perform(post("/memory").header("Authorization", authed.get(1L).getAccessToken())
+        .contentType("application/json").content(objectMapper.writeValueAsString(request)))
+        .andExpect(status().isNotFound());
+    assertThat(jdbcTemplate.queryForObject("select count(*) from usermemory", Long.class)).isZero();
+  }
+
+  @Test
+  void cleanupProtectsUsedPhotosAndCommitsTombstoneBeforeDeletingBytes() {
+    String used = jdbcTemplate.queryForObject("select url from picture where id=1", String.class);
+    String unused = jdbcTemplate.queryForObject("select url from picture where id=6", String.class);
+    photoCleanup.reserve(used, used);
+    photoCleanup.reserve(unused, unused);
+    jdbcTemplate.update("update photo_object_lease set check_after=0");
+    photoCleanup.collect(used);
+    photoCleanup.collect(unused);
+    Mockito.verifyNoInteractions(objectStore);
+    assertThat(jdbcTemplate.queryForObject("select is_deleted from picture where id=1", Boolean.class)).isFalse();
+    assertThat(jdbcTemplate.queryForObject("select is_deleted from picture where id=6", Boolean.class)).isTrue();
+    photoCleanup.collect(unused);
+    assertThat(jdbcTemplate.queryForObject("select count(*) from photo_object_lease where object_key=?", Long.class, unused)).isZero();
+    Mockito.verify(objectStore).deleteObject(Mockito.<java.util.function.Consumer<
+        software.amazon.awssdk.services.s3.model.DeleteObjectRequest.Builder>>any());
+  }
+
   @Test
   void deletingVisitPreservesSharedPhotosAndReviews() throws Exception {
     var deleted = prepareReqMemory(5L, 0, 0);

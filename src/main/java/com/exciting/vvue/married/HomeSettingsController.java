@@ -38,9 +38,12 @@ public class HomeSettingsController {
       schedules.addAnniversaryAndBirthday(couple.getId());
     }
     if (settings.pictureId() != null) {
+      var previous = couple.getPicture();
       couple.setPicture(pictures.lockOne(settings.pictureId())
           .filter(photo -> photo.belongsTo(com.exciting.vvue.picture.model.PictureUsedFor.MARRIED_RELATED, couple.getId()))
           .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+      if (previous != null && previous != couple.getPicture())
+        pictures.markUnusedDeleted(java.util.List.of(previous.getId()));
     }
     if (settings.day() != null) {
       couple.setHomeDayName(settings.day().name().trim());

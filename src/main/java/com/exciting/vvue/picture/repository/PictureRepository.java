@@ -30,5 +30,19 @@ public interface PictureRepository extends JpaRepository<Picture, Long> {
         and not exists (select u.id from User u where u.picture = p)
         and not exists (select m.id from Married m where m.picture = p)
       """)
-  void markUnusedDeleted(@Param("ids") Collection<Long> ids);
+  void softDeleteUnused(@Param("ids") Collection<Long> ids);
+
+  @Modifying
+  @Query(value = """
+      insert into photo_object_lease (object_key, picture_url, check_after)
+      select p.url, p.url, unix_timestamp() + 86400 from picture p
+      where p.id in (:ids) and p.is_deleted = true and p.url like 'image/%'
+      on duplicate key update check_after = photo_object_lease.check_after
+      """, nativeQuery = true)
+  void trackDeletedObjects(@Param("ids") Collection<Long> ids);
+
+  default void markUnusedDeleted(Collection<Long> ids) {
+    softDeleteUnused(ids);
+    trackDeletedObjects(ids);
+  }
 }

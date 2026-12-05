@@ -60,8 +60,11 @@ public class UserServiceImpl implements UserService {
             + user.getBirthday());
     User prev = userRepository.findById(userId).orElseThrow(
         () -> new VvueException(ErrorCode.USER_NOT_FOUND));
+    Picture previousPicture = prev.getPicture();
     prev = modifyIfNotnull(prev, user);
     userRepository.save(prev);
+    if (previousPicture != null && previousPicture != prev.getPicture())
+      pictureRepository.markUnusedDeleted(java.util.List.of(previousPicture.getId()));
   }
 
   private User modifyIfNotnull(User prev, UserModifyDto user) {
