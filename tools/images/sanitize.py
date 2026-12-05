@@ -22,11 +22,15 @@ def sanitize(source, destination):
                 break
             if index == 100 or (index + 1) * image.width * image.height > 32_000_000:
                 raise ValueError("animation too large")
-            pixels = ImageOps.exif_transpose(image).convert("RGBA")
+            pixels = ImageOps.exif_transpose(image)
+            if pixels.mode not in ("RGB", "RGBA") or "transparency" in pixels.info:
+                pixels = pixels.convert("RGBA")
             pixels.info.clear()
             frames.append(pixels)
             delays.append(image.info.get("duration", 100))
         options = dict(save_all=True, append_images=frames[1:], duration=delays, loop=loop) if len(frames) > 1 else {}
+        if len(frames) == 1:
+            options["method"] = 0
         frames[0].save(destination, "WEBP", quality=90, **options)
 
 

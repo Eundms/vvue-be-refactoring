@@ -3,7 +3,7 @@ package com.exciting.vvue.picture.util;
 import com.exciting.vvue.common.exception.ErrorCode;
 import com.exciting.vvue.common.exception.VvueException;
 import java.io.IOException;
-import java.io.InputStream;
+import java.util.concurrent.TimeUnit;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,11 +39,18 @@ public class FileManageUtil {
  {
     String keyName = uploadFilePath + "/" + UUID.randomUUID() + ".webp";
     String pictureUrl = endpoint.isBlank() ? CLOUDFRONT_DOMAIN + "/" + keyName : keyName;
+    long started = System.nanoTime();
     try (SanitizedImage image = SanitizedImage.from(multipartFile)) {
+      long converted = System.nanoTime();
       cleanup.reserve(keyName, pictureUrl);
       PutObjectRequest request = PutObjectRequest.builder().bucket(bucketName).key(keyName)
           .contentType("image/webp").build();
+      long writeStarted = System.nanoTime();
       s3Client.putObject(request, RequestBody.fromFile(image.path()));
+      log.info("photo_upload convert_ms={} prepare_write_ms={} object_write_ms={}",
+          TimeUnit.NANOSECONDS.toMillis(converted - started),
+          TimeUnit.NANOSECONDS.toMillis(writeStarted - converted),
+          TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - writeStarted));
     } catch (IOException e) {
       throw new VvueException(ErrorCode.FILE_UPLOAD_FAILED);
     }
