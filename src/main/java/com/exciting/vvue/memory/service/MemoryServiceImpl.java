@@ -84,7 +84,8 @@ public class MemoryServiceImpl implements MemoryService {
     Map<Long, Picture> pictureMap = pictureRepository.lockForMemory(pictureIds).stream()
         .collect(Collectors.toMap(Picture::getId, Function.identity()));
     Picture userMemoryPicture = pictureMap.get(memoryAddReqDto.getPictureId());
-    if (userMemoryPicture == null) {
+    if (userMemoryPicture == null || pictureMap.size() != pictureIds.size() || pictureMap.values().stream()
+        .anyMatch(photo -> !photo.belongsTo(com.exciting.vvue.picture.model.PictureUsedFor.MARRIED_RELATED, userMarried.getId()))) {
       throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
     }
 

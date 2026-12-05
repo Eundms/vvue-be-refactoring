@@ -18,6 +18,10 @@ public interface PictureRepository extends JpaRepository<Picture, Long> {
   @Query("select p from Picture p where p.id in :ids order by p.id")
   List<Picture> lockForMemory(@Param("ids") Collection<Long> ids);
 
+  default java.util.Optional<Picture> lockOne(Long id) {
+    return lockForMemory(java.util.List.of(id)).stream().findFirst();
+  }
+
   @Modifying(flushAutomatically = true)
   @Query("""
       update Picture p set p.isDeleted = true where p.id in :ids

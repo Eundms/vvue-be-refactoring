@@ -5,7 +5,6 @@ import com.exciting.vvue.common.exception.VvueException;
 import com.exciting.vvue.memory.model.*;
 import com.exciting.vvue.picture.model.Picture;
 import com.exciting.vvue.picture.repository.PictureRepository;
-import com.exciting.vvue.picture.service.PictureAccess;
 import com.exciting.vvue.place.dto.req.PlaceReqDto;
 import com.exciting.vvue.place.model.Place;
 import jakarta.persistence.EntityManager;
@@ -22,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemoryEditor {
   private final EntityManager em;
   private final PictureRepository pictures;
-  private final PictureAccess access;
 
   public record Edit(@NotNull @Size(max=255) String comment, @Positive Long pictureId,
                      @NotNull List<@NotNull @Valid Stop> placeMemories) {}
@@ -51,7 +49,9 @@ public class MemoryEditor {
     locks.addAll(requested);
     Map<Long, Picture> allowed = new HashMap<>();
     if (!locks.isEmpty()) for (Picture picture : pictures.lockForMemory(locks)) {
-      if (!previous.contains(picture.getId())) access.require(picture, author, false);
+      if (requested.contains(picture.getId()) && !picture.belongsTo(
+          com.exciting.vvue.picture.model.PictureUsedFor.MARRIED_RELATED, visit.getMarried().getId()))
+        throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
       allowed.put(picture.getId(), picture);
     }
     if (!allowed.keySet().containsAll(requested)) throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);

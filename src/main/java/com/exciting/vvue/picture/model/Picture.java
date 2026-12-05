@@ -52,6 +52,11 @@ public class Picture {
     return accessLevel == AccessLevel.PUBLIC && storageKey().startsWith("image/user/");
   }
 
+  public boolean belongsTo(PictureUsedFor purpose, Long owner) {
+    return owner != null && purpose.getAccessLevel() == accessLevel
+        && storageKey().startsWith("image/" + purpose.getName() + "/" + owner + "/");
+  }
+
   public String objectKey() {
     return url;
   }

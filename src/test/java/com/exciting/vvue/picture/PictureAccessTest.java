@@ -28,6 +28,14 @@ class PictureAccessTest {
     assertThatThrownBy(() -> access.require(profile, 2L, false)).isInstanceOf(VvueException.class);
   }
 
+  @Test void attachmentRequiresBothPurposeAndExactOwner() {
+    var purpose = com.exciting.vvue.picture.model.PictureUsedFor.MARRIED_RELATED;
+    var shared = Picture.builder().url("image/married/12/photo").accessLevel(AccessLevel.MARRIED).build();
+    assertThat(shared.belongsTo(purpose, 12L)).isTrue();
+    assertThat(shared.belongsTo(purpose, 1L)).isFalse();
+    assertThat(shared.belongsTo(com.exciting.vvue.picture.model.PictureUsedFor.USER_PROFILE, 12L)).isFalse();
+  }
+
   @Test void sharedDeletionChecksEntireBatchBeforeChangingAnything() {
     var pictures = mock(PictureRepository.class);
     var service = new PictureServiceImpl(pictures, access);

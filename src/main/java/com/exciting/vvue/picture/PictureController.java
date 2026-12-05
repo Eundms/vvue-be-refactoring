@@ -148,6 +148,7 @@ public class PictureController implements PictureApi {
     Long id = userId;
     if (usedFor == PictureUsedFor.MARRIED_RELATED) {
       id = marriedService.getMarriedIdByUserId(userId);
+      if (id == null) throw new VvueException(ErrorCode.MARRIED_INFO_NOT_FOUND);
     }
     return id;
   }

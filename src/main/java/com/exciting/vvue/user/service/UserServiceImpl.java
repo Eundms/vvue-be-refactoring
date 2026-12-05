@@ -4,6 +4,7 @@ import com.exciting.vvue.auth.model.OAuthUserInfo;
 import com.exciting.vvue.common.exception.ErrorCode;
 import com.exciting.vvue.common.exception.VvueException;
 import com.exciting.vvue.picture.model.Picture;
+import com.exciting.vvue.picture.model.PictureUsedFor;
 import com.exciting.vvue.picture.repository.PictureRepository;
 import com.exciting.vvue.user.UserService;
 import com.exciting.vvue.user.dto.MyProfileDto;
@@ -52,6 +53,7 @@ public class UserServiceImpl implements UserService {
   }
 
   @Override
+  @org.springframework.transaction.annotation.Transactional
   public void modifyUser(Long userId, UserModifyDto user) {
     log.debug(
         "modifyUser " + userId + " " + user.getGender() + " " + user.getNickname() + " "
@@ -64,7 +66,8 @@ public class UserServiceImpl implements UserService {
 
   private User modifyIfNotnull(User prev, UserModifyDto user) {
     if (user.getPictureId() != null) {
-      Picture newProfile = pictureRepository.findById(user.getPictureId())
+      Picture newProfile = pictureRepository.lockOne(user.getPictureId())
+          .filter(photo -> photo.belongsTo(PictureUsedFor.USER_PROFILE, prev.getId()))
           .orElseThrow(() -> new VvueException(ErrorCode.PICTURE_NOT_FOUND));
       prev.setPicture(newProfile);
     }

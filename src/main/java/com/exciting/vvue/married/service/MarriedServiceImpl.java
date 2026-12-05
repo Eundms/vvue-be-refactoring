@@ -5,6 +5,7 @@ import com.exciting.vvue.married.dto.MarriedModifyDto;
 import com.exciting.vvue.married.dto.req.MarriedCreateDto;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.picture.model.Picture;
+import com.exciting.vvue.picture.model.PictureUsedFor;
 import com.exciting.vvue.picture.repository.PictureRepository;
 import com.exciting.vvue.user.model.User;
 import com.exciting.vvue.user.service.UserRepository;
@@ -37,8 +38,10 @@ public class MarriedServiceImpl implements MarriedService {
   public Long updateMarriedAndReturnId(Long userId, MarriedModifyDto marriedModifyDto) {
     Picture picture = null;
 
-    if (marriedModifyDto.getPictureId() > 0) {
-      picture = pictureRepository.findById(marriedModifyDto.getPictureId()).orElse(null);
+    if (marriedModifyDto.getPictureId() != null && marriedModifyDto.getPictureId() > 0) {
+      picture = pictureRepository.lockOne(marriedModifyDto.getPictureId())
+          .filter(photo -> photo.belongsTo(PictureUsedFor.MARRIED_RELATED, getMarriedIdByUserId(userId)))
+          .orElseThrow(() -> new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PICTURE_NOT_FOUND));
     }
 
     return marriedRepository.updateAndReturnId(userId, marriedModifyDto.getMarriedDay(), picture);
