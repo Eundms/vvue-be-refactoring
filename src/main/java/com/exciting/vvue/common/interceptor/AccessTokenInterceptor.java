@@ -97,7 +97,7 @@ public class AccessTokenInterceptor implements AsyncHandlerInterceptor {
       }
 
     } catch (JwtException e) {
-      log.error("Exception Occur Validate Token : {}", token, e);
+      log.debug("JWT validation rejected");
       throw new InvalidTokenException("Exception Occur Validate Token");
     }
   }

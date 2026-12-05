@@ -64,7 +64,6 @@ public class JwtUtil {
   public Boolean validateToken(String jwt) throws JwtException {
     // 토큰의 클레임을 추출
     Jws<Claims> claims = extractAllClaims(jwt);
-    log.debug("claims: {}", claims);
 
     // 만료 여부 체크
     if (isTokenExpired(jwt)) {
