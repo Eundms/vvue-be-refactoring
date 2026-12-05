@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 class InviteStreams {
   record Changed(String hash) {}
   private record Watch(String hash, SseEmitter emitter) {}
+  private final com.exciting.vvue.common.stream.StreamCapacity capacity;
   private final Set<Watch> watches = ConcurrentHashMap.newKeySet();
   private final InviteRepository invites;
   private final SavedInvites saved;
@@ -24,11 +25,18 @@ class InviteStreams {
   SseEmitter open(String hash) {
     var emitter = new SseEmitter(60000L);
     var watch = new Watch(hash, emitter);
-    emitter.onCompletion(() -> watches.remove(watch));
-    emitter.onTimeout(emitter::complete);
-    emitter.onError(e -> watches.remove(watch));
+    Runnable release = capacity.acquire(com.exciting.vvue.auth.AuthContext.getUserId());
+    Runnable remove = () -> { watches.remove(watch); release.run(); };
+    emitter.onCompletion(remove);
+    emitter.onTimeout(() -> { remove.run(); emitter.complete(); });
+    emitter.onError(e -> remove.run());
     watches.add(watch);
-    update(watch);
+    try {
+      update(watch);
+    } catch (RuntimeException failure) {
+      remove.run();
+      throw failure;
+    }
     return emitter;
   }
 

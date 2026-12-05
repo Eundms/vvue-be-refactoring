@@ -50,6 +50,7 @@ public enum ErrorCode {
     LANDING_ID_NOT_VALID(HttpStatus.BAD_REQUEST, "LANDING_001", "error.landing.001"),
 
     // 일반 에러
+    STREAM_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "STREAM_001", "error.stream.limit"),
     BAD_REQUEST(HttpStatus.BAD_REQUEST, "COMMON_001", "error.common.001"),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON_002", "error.common.002"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "COMMON_003", "error.common.003"),

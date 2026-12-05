@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequiredArgsConstructor
 public class NotificationStreams {
   private final VvueNotificationJpaRepository inbox;
+  private final com.exciting.vvue.common.stream.StreamCapacity capacity;
   private final Set<Connection> connections = ConcurrentHashMap.newKeySet();
 
   private record Connection(long userId, SseEmitter emitter) {}
@@ -20,11 +21,18 @@ public class NotificationStreams {
   public SseEmitter open(long userId) throws IOException {
     SseEmitter emitter = new SseEmitter(60_000L);
     Connection connection = new Connection(userId, emitter);
-    emitter.onCompletion(() -> connections.remove(connection));
-    emitter.onTimeout(emitter::complete);
-    emitter.onError(error -> connections.remove(connection));
-    send(connection, inbox.latestId(userId));
+    Runnable release = capacity.acquire(userId);
+    Runnable remove = () -> { connections.remove(connection); release.run(); };
+    emitter.onCompletion(remove);
+    emitter.onTimeout(() -> { remove.run(); emitter.complete(); });
+    emitter.onError(e -> remove.run());
     connections.add(connection);
+    try {
+      send(connection, inbox.latestId(userId));
+    } catch (IOException | RuntimeException failure) {
+      remove.run();
+      throw failure;
+    }
     return emitter;
   }
 
