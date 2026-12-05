@@ -6,8 +6,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -105,7 +103,7 @@ public class StructuredLogger {
 
   private Map<String, Object> createBaseLogData(String logType) {
     Map<String, Object> logData = new HashMap<>();
-    logData.put("timestamp", LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+    logData.put("timestamp", java.time.Instant.now().toString());
     logData.put("logType", logType);
     logData.put("traceId", getTraceId());
     logData.put("service", "vvue-api");

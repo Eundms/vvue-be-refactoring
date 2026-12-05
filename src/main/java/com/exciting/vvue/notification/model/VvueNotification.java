@@ -43,8 +43,12 @@ public class VvueNotification {
 
   private Long receiverId;
 
-  @CreatedDate
+  @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
+  @jakarta.persistence.Column(insertable = false, updatable = false)
   private LocalDateTime createdAt;
+
+  @CreatedDate
+  private java.time.Instant createdAtUtc;
 
   @Builder
   public VvueNotification(Long id, NotificationContent content, Boolean isRead,

@@ -105,6 +105,24 @@ public class MemoryAddSelectTest {
     setUpPlaces();
   }
 
+  @Autowired
+  private com.exciting.vvue.notification.repository.jpa.VvueNotificationJpaRepository notices;
+
+  @Test
+  void newAuditTimesAreUtcAndLegacySeoulMidnightIsUnambiguous() throws Exception {
+    addMemoryTest(1L, prepareReqMemory(1L, 0, 0));
+    var notice = notices.findByReceiverId(2L).getLast();
+    var utc = notice.getCreatedAtUtc();
+    assertThat(utc).isBetween(java.time.Instant.now().minusSeconds(30), java.time.Instant.now().plusSeconds(1));
+    assertThat(jdbcTemplate.queryForObject(
+        "select abs(timestampdiff(second,created_at_utc,utc_timestamp())) from vvue_notification where id=?",
+        Long.class, notice.getId())).isLessThan(30L);
+    jdbcTemplate.update("update vvue_notification set created_at_utc=null, created_at='2026-12-05 00:00:00' where id=?", notice.getId());
+    var old = notices.findById(notice.getId()).orElseThrow();
+    assertThat(com.exciting.vvue.notification.dto.VvueNotificationResDto.from(old).getCreatedAt())
+        .isEqualTo("2026-12-04T15:00:00Z");
+  }
+
   @Test
   void editOnlyOwnNotes() throws Exception {
     for (long author : List.of(1L, 2L)) {

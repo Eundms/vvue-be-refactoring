@@ -18,7 +18,7 @@ public class VvueNotificationRepositoryImpl implements VvueNotificationRepositor
     int mask = vvueNotificationJpaRepository.preferences(userId)
         .map(com.exciting.vvue.notification.settings.NotificationPreferences::getActivityMask).orElse(7);
     return (mask & bit) != 0 && (groupKey == null || vvueNotificationJpaRepository.recentGroup(
-        userId, groupKey, java.time.LocalDateTime.now().minusMinutes(1)).isEmpty());
+        userId, groupKey).isEmpty());
   }
 
   @Override

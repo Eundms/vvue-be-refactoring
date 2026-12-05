@@ -75,7 +75,7 @@ select q.id,q.attempts,d.id device_id,d.endpoint,d.public_key,d.auth,
 from push_delivery q join push_device d on d.id=q.device_id
 join vvue_notification n on n.id=q.notification_id and n.receiver_id=d.user_id
 left join notification_preferences p on p.user_id=d.user_id
-where q.available_at<=current_timestamp order by q.available_at,q.id limit 1 for update skip locked
+where q.available_at<=utc_timestamp(6) order by q.available_at,q.id limit 1 for update skip locked
 """);
     if (jobs.isEmpty()) return false;
     var job = jobs.get(0);
@@ -126,7 +126,7 @@ where q.available_at<=current_timestamp order by q.available_at,q.id limit 1 for
     } else if ((result == 0 || result == 429 || result >= 500) && attempts < 5) {
       db.update(
           "update push_delivery set attempts=attempts+1,"
-              + " available_at=timestampadd(second,?,current_timestamp) where id=?",
+              + " available_at=timestampadd(second,?,utc_timestamp(6)) where id=?",
           30 << attempts,
           job.get("id"));
     } else {

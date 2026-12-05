@@ -60,8 +60,12 @@ public class ScheduleMemory {
   @JoinColumn(name = "married_id", nullable = false)
   private Married married;
 
-  @CreatedDate
+  @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
+  @jakarta.persistence.Column(insertable = false, updatable = false)
   private LocalDateTime createdAt;
+
+  @CreatedDate
+  private java.time.Instant createdAtUtc;
 
   @Builder
   public ScheduleMemory(Long id, Long scheduleId, String scheduleName, LocalDate scheduleDate,

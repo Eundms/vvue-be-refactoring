@@ -15,14 +15,15 @@ public interface VvueNotificationJpaRepository extends JpaRepository<VvueNotific
 
   @Query(value="""
       select id from vvue_notification where receiver_id=:userId and activity_group=:groupKey
-      and created_at >= :since order by id desc limit 1 for update
+      and (created_at_utc >= utc_timestamp(6) - interval 1 minute
+        or (created_at_utc is null and created_at >= utc_timestamp(6) + interval 9 hour - interval 1 minute)) order by id desc limit 1 for update
       """,nativeQuery=true)
-  java.util.Optional<Long> recentGroup(Long userId, String groupKey, java.time.LocalDateTime since);
+  java.util.Optional<Long> recentGroup(Long userId, String groupKey);
 
   @Modifying
   @Query(value = """
       insert into push_delivery(device_id,notification_id,attempts,available_at)
-      select id,:notificationId,0,current_timestamp from push_device where user_id=:userId
+      select id,:notificationId,0,utc_timestamp(6) from push_device where user_id=:userId
       """, nativeQuery = true)
   int queuePush(Long notificationId, Long userId);
 

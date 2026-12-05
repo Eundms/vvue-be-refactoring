@@ -65,12 +65,21 @@ public class User {
   @JoinColumn(name = "picture_id")
   private Picture picture; // pictureId
 
+  @org.hibernate.annotations.JdbcType(com.exciting.vvue.common.persistence.CalendarDateJdbcType.class)
   private LocalDate birthday;
 
-  @CreatedDate
+  @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
+  @jakarta.persistence.Column(insertable = false, updatable = false)
   private LocalDateTime createdAt;
-  @LastModifiedDate
+
+  @CreatedDate
+  private java.time.Instant createdAtUtc;
+  @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
+  @jakarta.persistence.Column(insertable = false, updatable = false)
   private LocalDateTime modifiedAt;
+
+  @LastModifiedDate
+  private java.time.Instant modifiedAtUtc;
 
   @Builder
   public User(Long id, String nickname,

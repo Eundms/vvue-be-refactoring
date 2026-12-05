@@ -41,7 +41,9 @@ public class VvueNotificationResDto {
         .content(vvueNotification.getContent())
         .isRead(vvueNotification.getIsRead())
         .receiverId(vvueNotification.getReceiverId())
-        .createdAt(vvueNotification.getCreatedAt().toString())
+        .createdAt((vvueNotification.getCreatedAtUtc() != null
+            ? vvueNotification.getCreatedAtUtc()
+            : vvueNotification.getCreatedAt().atZone(java.time.ZoneId.of("Asia/Seoul")).toInstant()).toString())
         .build();
   }
 }

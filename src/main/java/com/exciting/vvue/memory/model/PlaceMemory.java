@@ -73,8 +73,12 @@ public class PlaceMemory {
   @OneToMany(mappedBy = "placeMemory", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
   private List<PlaceMemoryImage> placeMemoryImageList;//PlaceBlockImage
 
-  @CreatedDate
+  @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
+  @jakarta.persistence.Column(insertable = false, updatable = false)
   private LocalDateTime createdAt;
+
+  @CreatedDate
+  private java.time.Instant createdAtUtc;
 
   @Builder
   public PlaceMemory(Long id, ScheduleMemory scheduleMemory, User user, Place place,
