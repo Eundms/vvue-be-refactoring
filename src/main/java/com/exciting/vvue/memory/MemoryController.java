@@ -56,6 +56,14 @@ public class MemoryController implements MemoryApi {
     if (updated == 0) throw new VvueException(ErrorCode.MEMORY_NOT_FOUND);
   }
 
+  private final com.exciting.vvue.memory.service.MemoryEditor editor;
+
+  @PutMapping("/{memoryId}")
+  public void updateMemory(@PathVariable Long memoryId,
+      @Valid @RequestBody com.exciting.vvue.memory.service.MemoryEditor.Edit request) {
+    editor.update(memoryId, AuthContext.getUserId(), request);
+  }
+
   @PostMapping
   @Override
   @org.springframework.transaction.annotation.Transactional

@@ -1,0 +1,1 @@
+ALTER TABLE usermemory MODIFY COLUMN picture_id BIGINT NULL;

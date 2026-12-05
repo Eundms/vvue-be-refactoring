@@ -93,6 +93,12 @@ public class PlaceMemory {
     this.placeMemoryImageList = placeMemoryImageList;
   }
 
+  public void revise(Place place, Float rating, String comment) {
+    this.place = place;
+    this.rating = Math.min(Math.max(rating, 0f), 5f);
+    this.comment = comment;
+  }
+
   public static PlaceMemory with(PlaceMemoryReqDto placeMemoryReqDto, ScheduleMemory scheduleMemory,
       Place place,
       User user) {

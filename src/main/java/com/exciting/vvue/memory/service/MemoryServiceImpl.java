@@ -182,7 +182,7 @@ public class MemoryServiceImpl implements MemoryService {
     }
     var visit = scheduleMemory.get();
     Set<Long> photos = new HashSet<>();
-    visit.getUserMemories().forEach(entry -> photos.add(entry.getPicture().getId()));
+    visit.getUserMemories().stream().filter(entry -> entry.getPicture() != null).forEach(entry -> photos.add(entry.getPicture().getId()));
     visit.getPlaceMemories().forEach(place -> place.getPlaceMemoryImageList()
         .forEach(image -> photos.add(image.getPicture().getId())));
 
@@ -201,7 +201,7 @@ public class MemoryServiceImpl implements MemoryService {
         .map(x -> {
           String imgUrl = "";
           for (UserMemory userMemory : x.getUserMemories()) {
-            imgUrl = userMemory.getPicture().getUrl();
+            if (userMemory.getPicture() != null) imgUrl = userMemory.getPicture().getUrl();
           }
           return new MemoryAlbumDataDto(x.getId(), imgUrl);
         })

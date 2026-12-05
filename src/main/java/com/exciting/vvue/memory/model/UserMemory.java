@@ -55,7 +55,7 @@ public class UserMemory {
   private String comment;
 
   @OneToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "picture_id", nullable = false)
+  @JoinColumn(name = "picture_id")
   private Picture picture;
 
   @Builder
@@ -64,6 +64,11 @@ public class UserMemory {
     this.id = id;
     this.scheduleMemory = scheduleMemory;
     this.user = user;
+    this.comment = comment;
+    this.picture = picture;
+  }
+
+  public void revise(String comment, Picture picture) {
     this.comment = comment;
     this.picture = picture;
   }

@@ -61,8 +61,8 @@ public class Married {
   }
 
   public boolean isMarried(Long userId) { // 두명이 부부인지 확인
-    return first != null && first.getId() == userId
-        || second != null && second.getId() == userId;
+    return first != null && first.getId().equals(userId)
+        || second != null && second.getId().equals(userId);
   }
 
   public boolean isAllInfoUpdated() {

@@ -124,6 +124,44 @@ public class MemoryAddSelectTest {
   }
 
   @Test
+  void replacingMyPhotosAndRemovingMyStopPreservesPartnersVisit() throws Exception {
+    addMemoryTest(1L, prepareReqMemory(1L, 0, 0));
+    addMemoryTest(2L, prepareReqMemory(2L, 0, 0));
+    var original = getMemoryTest(1L, 1L);
+    var shared = original.getPlaceMemories().getFirst();
+    var mine = shared.getComments().stream().filter(n -> n.getUser().getId() == 1L).findFirst().orElseThrow();
+    var partner = shared.getComments().stream().filter(n -> n.getUser().getId() == 2L).findFirst().orElseThrow();
+    var changed = Map.of("entryId", mine.getId(), "place", places.get(0), "comment", "새 기록",
+        "rating", 3.5, "pictureIds", List.of(3L));
+    performEdit(Map.of("comment", "새 소감", "pictureId", 3L, "placeMemories", List.of(changed)))
+        .andExpect(status().isOk());
+    var updated = getMemoryTest(1L, 1L);
+    var myStop = updated.getPlaceMemories().getFirst().getComments().stream()
+        .filter(n -> n.getId().equals(mine.getId())).findFirst().orElseThrow();
+    assertThat(myStop.getRating()).isEqualTo(3.5f);
+    assertThat(myStop.getPictures()).extracting(p -> p.getId()).containsExactly(3L);
+    var added = Map.of("place", Map.of("place_name", "호수 공원"), "comment", "함께 산책",
+        "rating", 4, "pictureIds", List.of(3L));
+    performEdit(Map.of("comment", "오후 산책", "placeMemories", List.of(added)))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/memory/1").header("Authorization", authed.get(2L).getAccessToken()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.placeMemories.length()").value(2))
+        .andExpect(jsonPath("$.placeMemories[1].place.placeName").value("호수 공원"))
+        .andExpect(jsonPath("$.placeMemories[0].comments.length()").value(1))
+        .andExpect(jsonPath("$.placeMemories[0].comments[0].id").value(partner.getId()))
+        .andExpect(jsonPath("$.placeMemories[0].pictures.length()").value(3));
+    assertThat(jdbcTemplate.queryForObject("select picture_id from usermemory where user_id=1", Long.class)).isNull();
+    assertThat(jdbcTemplate.queryForObject("select picture_id from usermemory where user_id=2", Long.class)).isEqualTo(2L);
+  }
+
+  private ResultActions performEdit(Map<String, Object> body) throws Exception {
+    return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/memory/1")
+        .header("Authorization", authed.get(1L).getAccessToken()).contentType("application/json")
+        .content(objectMapper.writeValueAsString(body)));
+  }
+
+  @Test
   void editOnlyOwnNotes() throws Exception {
     for (long author : List.of(1L, 2L)) {
       addMemoryTest(author, prepareReqMemory(author, 0, 0));

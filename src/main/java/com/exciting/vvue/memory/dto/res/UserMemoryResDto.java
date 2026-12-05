@@ -29,7 +29,7 @@ public class UserMemoryResDto {
     return UserMemoryResDto.builder()
         .id(userMemory.getId())
         .comment(userMemory.getComment())
-        .picture(PictureDto.from(userMemory.getPicture()))
+        .picture(userMemory.getPicture() == null ? null : PictureDto.from(userMemory.getPicture()))
         .user(CommentedUserDto.from(userMemory.getUser()))
         .build();
   }
