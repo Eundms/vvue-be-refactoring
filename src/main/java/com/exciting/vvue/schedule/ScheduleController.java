@@ -53,12 +53,7 @@ public class ScheduleController implements ScheduleApi {
       @PathVariable("scheduleId") Long scheduleId,
       @AuthenticatedMarried Married married) {
 
-    ScheduleResDto scheduleResDto = scheduleService.getSchedule(scheduleId);
-    if (!scheduleResDto.getMarriedId().equals(married.getId())) {
-      throw new VvueException(ErrorCode.UNAUTHORIZED_USER);
-    }
-
-    return scheduleResDto;
+    return scheduleService.getSchedule(scheduleId, married.getId());
   }
 
   @PostMapping

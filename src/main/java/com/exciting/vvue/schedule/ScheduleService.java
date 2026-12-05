@@ -25,7 +25,7 @@ public interface ScheduleService {
 
   List<String> getScheduledDateOnCalendar(Long marriedId, int year, int month);
 
-  ScheduleResDto getSchedule(Long scheduleId);
+  ScheduleResDto getSchedule(Long scheduleId, Long marriedId);
 
   List<ScheduleDailyResDto> getScheduleOnDate(Long marriedId, Long userId, LocalDate date);
 

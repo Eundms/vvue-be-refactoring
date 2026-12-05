@@ -50,11 +50,11 @@ public class ScheduleServiceImpl implements ScheduleService {
 
   // 일정 조회
   @Override
-  public ScheduleResDto getSchedule(Long scheduleId) {
+  public ScheduleResDto getSchedule(Long scheduleId, Long marriedId) {
     // 없는 일정을 조회하려고 하는 경우 404
     Schedule schedule =
         scheduleRepository
-            .findById(scheduleId)
+            .findByIdAndMarriedId(scheduleId, marriedId)
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
     LocalDate next = ScheduleOccurrences.nextOnOrAfter(schedule, LocalDate.now(clock))
         .orElse(schedule.getScheduleDate());
