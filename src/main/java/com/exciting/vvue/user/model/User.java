@@ -68,6 +68,9 @@ public class User {
   @org.hibernate.annotations.JdbcType(com.exciting.vvue.common.persistence.CalendarDateJdbcType.class)
   private LocalDate birthday;
 
+  @Column(name = "status_message", length = 80)
+  private String statusMessage;
+
   @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
   @jakarta.persistence.Column(insertable = false, updatable = false)
   private LocalDateTime createdAt;

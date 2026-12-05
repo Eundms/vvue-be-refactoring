@@ -1,7 +1,7 @@
 package com.exciting.vvue.user;
 
 import com.exciting.vvue.auth.AuthContext;
-import com.exciting.vvue.user.dto.UserDto;
+import com.exciting.vvue.user.dto.MyProfileDto;
 import com.exciting.vvue.user.dto.UserModifyDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +22,7 @@ public class UserController implements UserApi {
 
   @GetMapping
   @Override
-  public UserDto getUserInfoByToken() {
+  public MyProfileDto getUserInfoByToken() {
     Long userId = AuthContext.getUserId();
     log.debug("유저 정보 조회" + userId);
     return userService.getUserDto(userId);

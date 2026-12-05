@@ -1,6 +1,6 @@
 package com.exciting.vvue.user;
 
-import com.exciting.vvue.user.dto.UserDto;
+import com.exciting.vvue.user.dto.MyProfileDto;
 import com.exciting.vvue.user.dto.UserModifyDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,9 +16,9 @@ public interface UserApi {
       @ApiResponse(responseCode = "404", description = "유저를 찾을 수 없음"),
       @ApiResponse(responseCode = "500", description = "서버 에러")
   })
-  UserDto getUserInfoByToken();
+  MyProfileDto getUserInfoByToken();
 
-  @Operation(summary = "유저 정보(성별,생일,닉네임,프로필사진ID) 수정", description = "유저 정보 수정")
+  @Operation(summary = "유저 정보(성별, 생일, 닉네임, 상태메시지, 프로필 사진) 수정", description = "유저 정보 수정")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "요청 성공"),
       @ApiResponse(responseCode = "400", description = "잘못된 필드, 값 요청"),
@@ -26,7 +26,7 @@ public interface UserApi {
       @ApiResponse(responseCode = "404", description = "유저를 찾을 수 없음"),
       @ApiResponse(responseCode = "500", description = "서버 에러")
   })
-  void modify(@RequestBody UserModifyDto userModifyDto);
+  void modify(@jakarta.validation.Valid @RequestBody UserModifyDto userModifyDto);
 
   @Operation(summary = "[TODO] 유저 삭제", description = "유저 탈퇴 처리")
   @ApiResponses({

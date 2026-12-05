@@ -1,0 +1,1 @@
+ALTER TABLE `USER` ADD COLUMN status_message VARCHAR(80) NULL;

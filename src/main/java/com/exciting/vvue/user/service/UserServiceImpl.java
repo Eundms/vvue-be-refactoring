@@ -6,7 +6,7 @@ import com.exciting.vvue.common.exception.VvueException;
 import com.exciting.vvue.picture.model.Picture;
 import com.exciting.vvue.picture.repository.PictureRepository;
 import com.exciting.vvue.user.UserService;
-import com.exciting.vvue.user.dto.UserDto;
+import com.exciting.vvue.user.dto.MyProfileDto;
 import com.exciting.vvue.user.dto.UserModifyDto;
 import com.exciting.vvue.user.model.User;
 import java.util.Optional;
@@ -28,11 +28,11 @@ public class UserServiceImpl implements UserService {
   }
 
   @Override
-  public UserDto getUserDto(Long userId) {
+  public MyProfileDto getUserDto(Long userId) {
     User user = userRepository.findById(userId).orElseThrow(
         () -> new VvueException(ErrorCode.USER_NOT_FOUND)
     );
-    return UserDto.from(user);
+    return MyProfileDto.from(user);
   }
 
   @Override
@@ -70,6 +70,10 @@ public class UserServiceImpl implements UserService {
     }
     if (user.getGender() != null) {
       prev.setGender(user.getGender());
+    }
+    if (user.getStatusMessage() != null) {
+      String message = user.getStatusMessage().strip();
+      prev.setStatusMessage(message.isEmpty() ? null : message);
     }
     if (user.getBirthday() != null) {
       prev.setBirthday(user.getBirthday());
