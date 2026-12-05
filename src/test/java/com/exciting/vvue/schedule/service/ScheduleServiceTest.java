@@ -84,10 +84,10 @@ class ScheduleServiceTest {
     void getScheduleNotFound() {
         // given
         Long scheduleId = 999L;
-        when(scheduleRepository.findById(scheduleId)).thenReturn(Optional.empty());
+        when(scheduleRepository.findByIdAndMarriedId(scheduleId, 1L)).thenReturn(Optional.empty());
 
         // when & then
-        assertThatThrownBy(() -> scheduleService.getSchedule(scheduleId))
+        assertThatThrownBy(() -> scheduleService.getSchedule(scheduleId, 1L))
                 .isInstanceOf(VvueException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);
@@ -98,10 +98,10 @@ class ScheduleServiceTest {
     void getScheduleSuccess() {
         // given
         Long scheduleId = 1L;
-        when(scheduleRepository.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(scheduleRepository.findByIdAndMarriedId(scheduleId, 1L)).thenReturn(Optional.of(schedule));
 
         // when
-        ScheduleResDto result = scheduleService.getSchedule(scheduleId);
+        ScheduleResDto result = scheduleService.getSchedule(scheduleId, 1L);
 
         // then
         assertThat(result).isNotNull();

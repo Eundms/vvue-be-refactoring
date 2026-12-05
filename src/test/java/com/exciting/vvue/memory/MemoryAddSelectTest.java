@@ -250,8 +250,22 @@ public class MemoryAddSelectTest {
 
     jdbcTemplate.update("insert into user (id,nickname,provider,provider_id) values (3,'c','test-realm','c'),(4,'d','test-realm','d')");
     jdbcTemplate.update("insert into married (first_id,second_id) values (3,4)");
-    mockMvc.perform(get("/memory-place").header("Authorization", sendLoginRequest(3L).getAccessToken()))
+    var otherViewer = sendLoginRequest(3L).getAccessToken();
+    mockMvc.perform(get("/memory-place").header("Authorization", otherViewer))
         .andExpect(status().isOk()).andExpect(jsonPath("$.placeMemories").isEmpty());
+    var schedule = completed.getFirst();
+    var visit = "/schedules/" + schedule.getId() + "/visits/" + schedule.getDate();
+    mockMvc.perform(get("/schedules/" + schedule.getId()).header("Authorization", otherViewer))
+        .andExpect(status().isNotFound());
+    mockMvc.perform(get(visit).header("Authorization", otherViewer)).andExpect(status().isNotFound());
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(visit)
+        .header("Authorization", otherViewer).contentType("application/json").content("{\"plannedStops\":[]}"))
+        .andExpect(status().isNotFound());
+    var retained = getMemoryTest(1L, 1L);
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/memory/1")
+        .header("Authorization", otherViewer)).andExpect(status().is4xxClientError());
+    assertThat(getMemoryTest(1L, 1L)).usingRecursiveComparison().isEqualTo(retained);
+
   }
 
   @Autowired private com.exciting.vvue.picture.service.PhotoObjectCleanup photoCleanup;
