@@ -37,6 +37,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class PictureController implements PictureApi {
 
   private final PictureService pictureService;
+  private final com.exciting.vvue.picture.service.PictureAccess access;
   private final MarriedService marriedService;
   private final FileManageUtil fileManageUtil;
   private final CloudFrontService cloudFrontService;
@@ -126,7 +127,8 @@ public class PictureController implements PictureApi {
       throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
     }
 
-    if (picture.isLocalObject()) return SignedUrlResDto.of(pictureId, picture.getUrl());
+    access.require(picture, AuthContext.getUserId(), true);
+    if (picture.isLocalObject() || picture.isProfilePhoto()) return SignedUrlResDto.of(pictureId, picture.getUrl());
     String s3Key = extractS3KeyFromUrl(picture.getUrl());
     String signedUrl = cloudFrontService.generateSignedUrl(s3Key);
 

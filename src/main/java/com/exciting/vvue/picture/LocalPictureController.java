@@ -19,7 +19,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 @RequiredArgsConstructor
 public class LocalPictureController {
   private final PictureRepository pictures;
-  private final MarriedService married;
+  private final com.exciting.vvue.picture.service.PictureAccess access;
   private final S3Client storage;
   @Value("${cloud.aws.s3.bucket}")
   private String bucket;
@@ -28,15 +28,10 @@ public class LocalPictureController {
   public void read(@PathVariable Long id, HttpServletResponse response) throws IOException {
     Long user = AuthContext.getUserId();
     if (user == null) throw new VvueException(ErrorCode.UNAUTHORIZED_USER);
-    var picture = pictures.findById(id).filter(p -> p.isLocalObject())
+    var picture = pictures.findById(id).filter(p -> p.isLocalObject() || p.isProfilePhoto())
         .orElseThrow(() -> new VvueException(ErrorCode.PICTURE_NOT_FOUND));
-    String key = picture.objectKey();
-    boolean allowed = switch (picture.getAccessLevel()) {
-      case PUBLIC -> key.startsWith("image/user/");
-      case PRIVATE -> key.startsWith("image/user/" + user + "/");
-      case MARRIED -> key.startsWith("image/married/" + married.getMarriedIdByUserId(user) + "/");
-    };
-    if (!allowed) throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
+    access.require(picture, user, true);
+    String key = picture.storageKey();
     try (var image = storage.getObject(r -> r.bucket(bucket).key(key))) {
       String type = image.response().contentType();
       if (type == null || !Set.of("image/jpeg", "image/png", "image/gif", "image/webp", "image/avif").contains(type))

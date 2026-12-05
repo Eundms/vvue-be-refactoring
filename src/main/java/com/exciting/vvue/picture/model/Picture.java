@@ -30,7 +30,7 @@ public class Picture {
   private boolean isDeleted;
 
   public String getUrl() {
-    return isLocalObject() ? "/back/api/pictures/content/" + id : url;
+    return (isLocalObject() || isProfilePhoto()) ? "/back/api/pictures/content/" + id : url;
   }
 
   public boolean isLocalObject() {
