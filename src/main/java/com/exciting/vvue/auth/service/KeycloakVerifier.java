@@ -31,12 +31,14 @@ public class KeycloakVerifier {
     try {
       var jwt = decoder.decode(authorization.substring(7));
       return new Identity(issuer, jwt.getSubject(), jwt.getClaimAsString("email"),
-          jwt.getClaimAsString("preferred_username"));
+          jwt.getClaimAsString("preferred_username"),
+          Boolean.TRUE.equals(jwt.getClaims().get("email_verified")));
     } catch (JwtException invalid) {
       throw new VvueException(ErrorCode.INVALID_TOKEN);
     }
   }
 
-  private record Identity(String getProvider, String getProviderId, String getEmail, String getNickName)
+  private record Identity(String getProvider, String getProviderId, String getEmail, String getNickName,
+                          boolean isEmailVerified)
       implements OAuthUserInfo {}
 }

@@ -15,6 +15,8 @@ public interface UserRepository {
 
   User save(User prev);
 
+  void updateEmail(Long id, String email);
+
   void delete(User user);
 
   boolean existsById(Long userId);

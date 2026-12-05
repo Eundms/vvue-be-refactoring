@@ -10,4 +10,8 @@ public interface OAuthUserInfo {
 
   String getNickName();
 
+  default boolean isEmailVerified() {
+    return false;
+  }
+
 }

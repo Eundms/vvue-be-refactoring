@@ -39,6 +39,11 @@ public class UserRepositoryImpl implements UserRepository {
   }
 
   @Override
+  public void updateEmail(Long id, String email) {
+    userJpaRepository.updateEmail(id, email);
+  }
+
+  @Override
   public void delete(User user) {
     userJpaRepository.delete(user);
   }
