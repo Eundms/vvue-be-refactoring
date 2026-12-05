@@ -109,6 +109,19 @@ public class MemoryAddSelectTest {
   private com.exciting.vvue.notification.repository.jpa.VvueNotificationJpaRepository notices;
 
   @Test
+  void inboxPagesStayOrderedAndScopedToTheRecipient() throws Exception {
+    addMemoryTest(1L, prepareReqMemory(1L, 0, 0));
+    var notice = notices.findByReceiverId(2L).getLast();
+    var page = org.springframework.data.domain.PageRequest.of(0, 1);
+    var first = notices.findByReceiverIdAndIdLessThanOrderByIdDesc(2L, Long.MAX_VALUE, page);
+    assertThat(first).extracting("id").containsExactly(notice.getId());
+    assertThat(notices.findByReceiverIdAndIdLessThanOrderByIdDesc(2L, notice.getId(), page))
+        .allMatch(entry -> entry.getId() < notice.getId());
+    assertThat(notices.findByReceiverIdAndIdLessThanOrderByIdDesc(1L, Long.MAX_VALUE, page))
+        .noneMatch(entry -> entry.getId().equals(notice.getId()));
+  }
+
+  @Test
   void newAuditTimesAreUtcAndLegacySeoulMidnightIsUnambiguous() throws Exception {
     addMemoryTest(1L, prepareReqMemory(1L, 0, 0));
     var notice = notices.findByReceiverId(2L).getLast();
