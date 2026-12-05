@@ -20,6 +20,17 @@ class OAuthUserRegistrationServiceTest {
   private final OAuthUserRegistrationService service = new OAuthUserRegistrationService(repository);
   private final User existing = User.builder().id(42L).email("old@example.test").build();
 
+  @Test
+  void renewalRequiresTheSameExistingAccount() {
+    assertSame(existing, service.requireExisting(identity, 42));
+    org.junit.jupiter.api.Assertions.assertThrows(com.exciting.vvue.common.exception.VvueException.class,
+        () -> service.requireExisting(identity, 43));
+    when(repository.findByProviderAndProviderId("issuer", "account")).thenReturn(Optional.empty());
+    org.junit.jupiter.api.Assertions.assertThrows(com.exciting.vvue.common.exception.VvueException.class,
+        () -> service.requireExisting(identity, 42));
+    verify(repository, never()).save(org.mockito.ArgumentMatchers.any());
+  }
+
   @BeforeEach
   void loadExistingUser() {
     when(identity.getProvider()).thenReturn("issuer");
