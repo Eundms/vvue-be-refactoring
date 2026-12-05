@@ -21,12 +21,4 @@ public interface AuthApi {
       @RequestHeader(value = "Authorization", required = false) String authorization,
       HttpServletResponse response);
 
-  @Operation(summary = "accessToken 재발급", description = "refresh-token 헤더로 accessToken 재발급")
-  @ApiResponses({
-      @ApiResponse(responseCode = "200", description = "요청 성공"),
-      @ApiResponse(responseCode = "401", description = "유효하지 않은 토큰"),
-      @ApiResponse(responseCode = "500", description = "서버 에러")
-  })
-  JwtDto refreshToken(
-      @RequestHeader("refresh-token") String refreshToken) throws InvalidTokenException;
 }

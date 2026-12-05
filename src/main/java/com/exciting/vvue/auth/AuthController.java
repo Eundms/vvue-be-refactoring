@@ -44,7 +44,7 @@ public class AuthController implements AuthApi {
 
     User saved = oAuthUserRegistrationService.registerIfNotExists(oauthUser);
 
-    JwtDto jwtDto = authService.issueTokens(saved);
+    String accessToken = authService.accessToken(saved);
 
     LandingStatus status = LandingStatus.from(landingService.getAllRelatedInfo(saved.getId()));
 
@@ -53,25 +53,7 @@ public class AuthController implements AuthApi {
       response.addHeader(HttpHeaders.SET_COOKIE, cookie);
     }
 
-    return AuthResDto.from(jwtDto, status);
+    return new AuthResDto(saved.getId(), accessToken, status.toString().toLowerCase(java.util.Locale.ROOT));
   }
 
-  @PostMapping("/refresh-access-token")
-  @NoAuth
-  @Override
-  public JwtDto refreshToken(@RequestHeader("refresh-token") String refreshToken)
-      throws InvalidTokenException {
-    Map<String, Object> claims = authService.getClaimsFromToken(refreshToken);
-    Auth saved = authService.getSavedTokenByUserId(Long.valueOf(claims.get("id").toString()));
-    if (refreshToken.equals(saved.getRefreshToken())) {
-      String accessToken = authService.createAccessToken(claims);
-      authService.updateTokens(saved);
-      return JwtDto.builder()
-          .userId(saved.getUserId())
-          .refreshToken(saved.getRefreshToken())
-          .accessToken(accessToken)
-          .build();
-    }
-    throw new InvalidTokenException("RefreshToken 이상함");
-  }
 }
