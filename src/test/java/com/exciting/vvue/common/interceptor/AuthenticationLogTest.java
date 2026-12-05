@@ -26,4 +26,24 @@ class AuthenticationLogTest {
     assertThat(response.getStatus()).isEqualTo(401);
     assertThat(output.getAll()).doesNotContain(marker);
   }
+
+  @Test void deletedAccountCannotEstablishRequestIdentity() {
+    JwtUtil jwt = mock(JwtUtil.class);
+    when(jwt.validateToken("sample")).thenReturn(true);
+    when(jwt.extractSubject("sample")).thenReturn("access-token");
+    when(jwt.getClaimBy("sample", "id")).thenReturn("101");
+    var req = new MockHttpServletRequest("GET", "/users");
+    req.addHeader("Authorization", "Bearer sample");
+    var res = new MockHttpServletResponse();
+    var users = mock(UserService.class);
+    var guard = new AccessTokenInterceptor(jwt, users);
+    assertThat(guard.preHandle(req, res, new Object())).isFalse();
+    assertThat(res.getStatus()).isEqualTo(401);
+    assertThat(com.exciting.vvue.auth.AuthContext.getUserId()).isNull();
+    when(users.existsById(101L)).thenReturn(true);
+    try {
+      assertThat(guard.preHandle(req, new MockHttpServletResponse(), new Object())).isTrue();
+      assertThat(com.exciting.vvue.auth.AuthContext.getUserId()).isEqualTo(101L);
+    } finally { com.exciting.vvue.auth.AuthContext.clear(); }
+  }
 }
