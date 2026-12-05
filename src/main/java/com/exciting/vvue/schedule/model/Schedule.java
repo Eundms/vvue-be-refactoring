@@ -39,18 +39,28 @@ public class Schedule {
   private LocalDate scheduleDate;
   @Column(length = 60)
   private String scheduleName;
+  @JdbcType(CalendarDateJdbcType.class)
+  private LocalDate repeatThrough;
+
+  public void endRepeat(LocalDate lastDay) {
+    if (repeatThrough == null || lastDay.isBefore(repeatThrough)) repeatThrough = lastDay;
+  }
+
   @JdbcTypeCode(SqlTypes.JSON)
   private List<String> plannedPlaces;
   @JdbcTypeCode(SqlTypes.JSON)
   private List<PlannedStop> plannedStops;
-  @jakarta.persistence.ElementCollection
-  @jakarta.persistence.CollectionTable(name="schedule_visit_plan", joinColumns=@JoinColumn(name="schedule_id"))
-  @jakarta.persistence.MapKeyColumn(name="visit_date", length=10)
+  @jakarta.persistence.OneToMany(mappedBy = "series", cascade = jakarta.persistence.CascadeType.PERSIST)
+  @jakarta.persistence.MapKey(name = "originalDate")
   @ToString.Exclude
-  private java.util.Map<String, VisitPlan> visitPlans = new java.util.HashMap<>();
+  private java.util.Map<LocalDate, ScheduleOccurrence> occurrences = new java.util.HashMap<>();
+
+  public ScheduleOccurrence occurrenceFor(LocalDate day) {
+    return occurrences.computeIfAbsent(day, key -> new ScheduleOccurrence(this, key));
+  }
 
   public void planVisit(LocalDate date, List<PlannedStop> stops) {
-    visitPlans.put(date.toString(), new VisitPlan(stops));
+    occurrenceFor(date).setStops(stops);
   }
 
   @Enumerated(EnumType.STRING)

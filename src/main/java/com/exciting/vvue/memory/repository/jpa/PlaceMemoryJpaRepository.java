@@ -22,6 +22,6 @@ public interface PlaceMemoryJpaRepository extends JpaRepository<PlaceMemory, Lon
   @EntityGraph(value = "PlaceMemory.withDetails", type = EntityGraph.EntityGraphType.LOAD)
   List<PlaceMemory> findByScheduleMemory_Id(Long scheduleMemoryId);
 
-  @Query("select pm from PlaceMemory pm where pm.scheduleMemory.married.id = :marriedId")
+  @Query("select pm from PlaceMemory pm join fetch pm.scheduleMemory m join fetch m.occurrence where m.married.id = :marriedId")
   List<PlaceMemory> findAllByMarriedId(Long marriedId);
 }

@@ -56,18 +56,22 @@ public class MemoryServiceImpl implements MemoryService {
   public Long add(MemoryAddReqDto memoryAddReqDto, User user, Married userMarried) {
     Long scheduleId = memoryAddReqDto.getScheduleId();
 
-    scheduleRepository.findByIdAndMarriedId(scheduleId, userMarried.getId())
+    var schedule = scheduleRepository.lockById(scheduleId)
+        .filter(candidate -> candidate.getMarried().getId().equals(userMarried.getId()))
         .orElseThrow(
             () -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
 
     // ScheduleMemory 저장
     LocalDate day = LocalDate.parse(memoryAddReqDto.getScheduleDate(),
         DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+    if (!com.exciting.vvue.schedule.model.ScheduleOccurrences.occursOn(schedule, day)) {
+      throw new VvueException(ErrorCode.BAD_REQUEST);
+    }
     ScheduleMemory scheduleMemory = scheduleMemoryRepository.findByScheduleIdAndMarriedIdAndDate(
         scheduleId, userMarried.getId(), day);
     if (scheduleMemory == null) { // 부부 중 아무도 작성하지 않음
       scheduleMemory = scheduleMemoryRepository.save(
-          ScheduleMemory.with(memoryAddReqDto, userMarried));
+          ScheduleMemory.with(schedule.occurrenceFor(day), userMarried));
     }
 
     // UserMemory 저장
@@ -181,14 +185,22 @@ public class MemoryServiceImpl implements MemoryService {
     if (!scheduleMemory.get().getMarried().isMarried(userId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
-    var visit = scheduleMemory.get();
+    deleteVisit(scheduleMemory.get());
+  }
+
+  @Override
+  public void deleteForSchedule(Long scheduleId, Long marriedId) {
+    scheduleMemoryRepository.findVisitsForSchedule(scheduleId, marriedId).forEach(this::deleteVisit);
+  }
+
+  private void deleteVisit(ScheduleMemory visit) {
     Set<Long> photos = new HashSet<>();
     visit.getUserMemories().stream().filter(entry -> entry.getPicture() != null).forEach(entry -> photos.add(entry.getPicture().getId()));
     visit.getPlaceMemories().forEach(place -> place.getPlaceMemoryImageList()
         .forEach(image -> photos.add(image.getPicture().getId())));
 
     if (!photos.isEmpty()) pictureRepository.lockForMemory(photos);
-    scheduleMemoryRepository.deleteById(memoryId);
+    scheduleMemoryRepository.deleteById(visit.getId());
     if (!photos.isEmpty()) pictureRepository.markUnusedDeleted(photos);
   }
 

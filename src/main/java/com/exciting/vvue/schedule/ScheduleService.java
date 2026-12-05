@@ -1,5 +1,6 @@
 package com.exciting.vvue.schedule;
 
+import com.exciting.vvue.schedule.dto.res.ArchivedVisit;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.schedule.dto.req.ScheduleReqDto;
 import com.exciting.vvue.schedule.dto.res.ScheduleDailyResDto;
@@ -17,7 +18,7 @@ public interface ScheduleService {
 
   Schedule modifySchedule(Long marriedId, Long scheduleId, ScheduleReqDto scheduleReqDto);
 
-  void deleteSchedule(Long marriedId, Long scheduleId);
+  LocalDate deleteSchedule(Long marriedId, Long scheduleId);
 
   ScheduleListResDto getAllSchedule(Married married, long idCursor, int size);
 
@@ -26,6 +27,8 @@ public interface ScheduleService {
   List<String> getScheduledDateOnCalendar(Long marriedId, int year, int month);
 
   ScheduleResDto getSchedule(Long scheduleId, Long marriedId);
+
+  List<ArchivedVisit> getArchivedVisits(Long marriedId, LocalDate date);
 
   List<ScheduleDailyResDto> getScheduleOnDate(Long marriedId, Long userId, LocalDate date);
 

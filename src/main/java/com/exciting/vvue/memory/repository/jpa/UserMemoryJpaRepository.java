@@ -22,7 +22,7 @@ public interface UserMemoryJpaRepository extends JpaRepository<UserMemory, Long>
       """)
   int editOwnComment(Long memoryId, Long entryId, Long authorId, String comment);
 
-  @Query("select um from UserMemory um where um.user.id=:userId and um.scheduleMemory.id=:scheduleMemoryId and um.scheduleMemory.scheduleDate = :cur")
+  @Query("select um from UserMemory um where um.user.id=:userId and um.scheduleMemory.id=:scheduleMemoryId and um.scheduleMemory.occurrence.visitDate = :cur")
   UserMemory findByUserIdAndScheduleMemoryId(Long userId, Long scheduleMemoryId, LocalDate cur);
 
   @EntityGraph(value = "UserMemory.withDetails", type = EntityGraph.EntityGraphType.LOAD)

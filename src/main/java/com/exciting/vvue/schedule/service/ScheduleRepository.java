@@ -1,5 +1,6 @@
 package com.exciting.vvue.schedule.service;
 
+import com.exciting.vvue.schedule.dto.res.ArchivedVisit;
 import com.exciting.vvue.schedule.model.DateType;
 import com.exciting.vvue.schedule.model.Schedule;
 import java.time.LocalDate;
@@ -19,6 +20,10 @@ public interface ScheduleRepository {
   Long getScheduleMemoryIdByIdAndScheduleDate(Long scheduleId, LocalDate scheduleDate);
 
   Optional<Schedule> findById(Long scheduleId);
+
+  Optional<Schedule> lockById(Long id);
+
+  List<ArchivedVisit> findArchivedVisits(Long marriedId, LocalDate start, LocalDate end);
 
   Schedule save(Schedule from);
 

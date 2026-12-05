@@ -15,6 +15,7 @@ import com.exciting.vvue.common.exception.VvueException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PutMapping;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +67,7 @@ public class MemoryController implements MemoryApi {
 
   @PostMapping
   @Override
-  @org.springframework.transaction.annotation.Transactional
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public MemoryCreateResDto addMemory(@RequestBody @Validated MemoryAddReqDto memoryAddReqDto) {
     Long userId = AuthContext.getUserId();
 

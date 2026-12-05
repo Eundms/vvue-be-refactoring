@@ -38,6 +38,11 @@ public class ScheduleMemoryRepositoryImpl implements ScheduleMemoryRepository {
   }
 
   @Override
+  public List<ScheduleMemory> findVisitsForSchedule(Long scheduleId, Long marriedId) {
+    return scheduleMemoryJpaRepository.findByScheduleIdAndMarriedIdOrderById(scheduleId, marriedId);
+  }
+
+  @Override
   public ScheduleMemory save(ScheduleMemory scheduleMemory) {
     return scheduleMemoryJpaRepository.save(scheduleMemory);
   }

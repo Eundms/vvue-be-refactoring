@@ -20,7 +20,9 @@ public class ScheduleDailyListResDto {
   @Schema(description = "일정 목록")
   private List<ScheduleDailyResDto> schedules;
 
-  public static ScheduleDailyListResDto of(LocalDate date, List<ScheduleDailyResDto> schedules) {
-    return new ScheduleDailyListResDto(date, schedules.size(), schedules);
+  private List<ArchivedVisit> archivedVisits;
+
+  public static ScheduleDailyListResDto of(LocalDate date, List<ScheduleDailyResDto> schedules, List<ArchivedVisit> archivedVisits) {
+    return new ScheduleDailyListResDto(date, schedules.size(), schedules, archivedVisits);
   }
 }

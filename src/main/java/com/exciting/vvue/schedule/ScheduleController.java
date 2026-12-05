@@ -8,8 +8,6 @@ import com.exciting.vvue.common.annotation.AuthenticatedMarried;
 import com.exciting.vvue.common.annotation.AuthenticatedUser;
 import com.exciting.vvue.common.annotation.RequireMarried;
 import com.exciting.vvue.common.dto.MessageResDto;
-import com.exciting.vvue.common.exception.ErrorCode;
-import com.exciting.vvue.common.exception.VvueException;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.notification.NotificationService;
 import com.exciting.vvue.schedule.dto.req.CalendarSearchReqDto;
@@ -23,6 +21,7 @@ import com.exciting.vvue.schedule.dto.res.ScheduleListResDto;
 import com.exciting.vvue.schedule.dto.res.ScheduleResDto;
 import com.exciting.vvue.schedule.model.Schedule;
 import jakarta.validation.Valid;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
@@ -121,18 +120,13 @@ public class ScheduleController implements ScheduleApi {
 
   @DeleteMapping("/{scheduleId}")
   @Override
-  @Transactional
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public MessageResDto delete(
       @PathVariable("scheduleId") Long scheduleId,
       @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married) {
 
-    if (!scheduleService.existsById(scheduleId)) {
-      throw new VvueException(ErrorCode.SCHEDULE_NOT_FOUND);
-    }
-
-    var deletedDate = get(scheduleId, married).getScheduleDate();
-    scheduleService.deleteSchedule(married.getId(), scheduleId);
+    var deletedDate = scheduleService.deleteSchedule(married.getId(), scheduleId);
 
     notificationService.send(
         List.of(married.getPeerId(userId)),
@@ -165,7 +159,7 @@ public class ScheduleController implements ScheduleApi {
       @AuthenticatedMarried Married married) {
 
     List<ScheduleDailyResDto> schedules = scheduleService.getScheduleOnDate(married.getId(), userId, date);
-    return ScheduleDailyListResDto.of(date, schedules);
+    return ScheduleDailyListResDto.of(date, schedules, scheduleService.getArchivedVisits(married.getId(), date));
   }
 
   @GetMapping("/dday")

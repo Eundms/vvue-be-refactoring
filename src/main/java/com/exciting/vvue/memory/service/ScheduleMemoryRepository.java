@@ -15,6 +15,8 @@ public interface ScheduleMemoryRepository {
 
   List<ScheduleMemory> findAllByMarriedId(Long marriedId);
 
+  List<ScheduleMemory> findVisitsForSchedule(Long scheduleId, Long marriedId);
+
   ScheduleMemory save(ScheduleMemory scheduleMemory);
 
   Optional<ScheduleMemory> findById(Long scheduleMemoryId);

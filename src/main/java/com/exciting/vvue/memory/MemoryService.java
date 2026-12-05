@@ -14,5 +14,7 @@ public interface MemoryService {
 
   void deleteById(Long memoryId, Long userId);
 
+  void deleteForSchedule(Long scheduleId, Long marriedId);
+
   MemoryAlbumResDto getAllThumbnail(Married married, Long nextCursor, int size);
 }

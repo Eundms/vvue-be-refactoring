@@ -1,5 +1,6 @@
 package com.exciting.vvue.schedule.repository.jpa;
 
+import com.exciting.vvue.schedule.dto.res.ArchivedVisit;
 import com.exciting.vvue.schedule.model.DateType;
 import com.exciting.vvue.schedule.model.Schedule;
 import java.time.LocalDate;
@@ -15,6 +16,10 @@ public interface ScheduleJpaRepository extends JpaRepository<Schedule, Long> {
   @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
   @Query("select s from Schedule s where s.id=:id and s.married.id=:marriedId")
   Optional<Schedule> lockVisitSchedule(Long id, Long marriedId);
+
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @Query("select s from Schedule s where s.id=:id")
+  Optional<Schedule> lockById(Long id);
 
   @Query("select sc from Schedule sc where sc.id=:id and sc.married.id=:marriedId")
   Optional<Schedule> findByIdAndMarriedId(Long id, Long marriedId);
@@ -32,8 +37,16 @@ public interface ScheduleJpaRepository extends JpaRepository<Schedule, Long> {
       + "where s.scheduleDate <= :date and (s.repeatCycle <> 'NONREPEAT' or s.scheduleDate = :date)")
   List<Schedule> findReminderCandidates(LocalDate date);
 
-  @Query("select sm.id from Schedule s left join ScheduleMemory sm on s.id = sm.scheduleId "
-      + "where s.id = :id and sm.scheduleDate = :scheduleDate")
+  @Query("""
+      select new com.exciting.vvue.schedule.dto.res.ArchivedVisit(m.id, m.scheduleName, m.occurrence.visitDate)
+      from ScheduleMemory m where m.married.id = :marriedId and m.occurrence.visitDate between :start and :end
+      and m.occurrence.series is null
+      order by m.occurrence.visitDate, m.id
+      """)
+  List<ArchivedVisit> findArchivedVisits(Long marriedId, LocalDate start, LocalDate end);
+
+  @Query("select sm.id from ScheduleMemory sm "
+      + "where sm.occurrence.series.id = :id and sm.occurrence.visitDate = :scheduleDate")
   Long getScheduleMemoryIdByIdAndScheduleDate(Long id, LocalDate scheduleDate);
 
   List<Schedule> findByMarriedIdAndDateTypeIn(long marriedId, List<DateType> checkDateTypes);

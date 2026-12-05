@@ -332,6 +332,44 @@ public class MemoryAddSelectTest {
     assertThat(jdbcTemplate.queryForObject("select is_deleted from picture where id=5", Boolean.class)).isFalse();
   }
 
+  @Test
+  void endingRecurringSchedulePreservesPastVisitsAndOtherSchedulesPhotos() throws Exception {
+    var first = prepareReqMemory(5L, 0, 4);
+    first.getPlaceMemories().get(0).setPictureIds(List.of(5L));
+    addMemoryTest(1L, first);
+    var next = prepareReqMemory(6L, 0, 4);
+    next.setScheduleDate("2024-09-08");
+    addMemoryTest(2L, next);
+    var retained = prepareReqMemory(4L, 0, 3);
+    retained.getPlaceMemories().get(0).setPictureIds(List.of(5L));
+    addMemoryTest(1L, retained);
+    var before = getMemoryTest(3L, 1L);
+
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/schedules/5")
+            .header("Authorization", authed.get(1L).getAccessToken()))
+        .andExpect(status().isOk());
+
+    assertThat(jdbcTemplate.queryForObject("select count(*) from schedulememory where schedule_id=5", Integer.class)).isEqualTo(2);
+    assertThat(getMemoryTest(3L, 1L)).usingRecursiveComparison().isEqualTo(before);
+    assertThat(jdbcTemplate.queryForObject("select is_deleted from picture where id=5", Boolean.class)).isFalse();
+    assertThat(jdbcTemplate.queryForObject("select is_deleted from picture where id=6", Boolean.class)).isFalse();
+  }
+
+  @Test
+  void deletedOriginalAppearsAsItsOwnCalendarVisit() throws Exception {
+    var entry = prepareReqMemory(5L, 0, 3);
+    addMemoryTest(1L, entry);
+    long occurrenceId = jdbcTemplate.queryForObject("select occurrence_id from schedulememory where id=1", Long.class);
+    jdbcTemplate.update("delete from schedule where id=4");
+    assertThat(jdbcTemplate.queryForObject("select source_schedule_id from schedule_occurrence where id=?", Long.class, occurrenceId)).isEqualTo(4L);
+    assertThat(jdbcTemplate.queryForObject("select series_id from schedule_occurrence where id=?", Long.class, occurrenceId)).isNull();
+    mockMvc.perform(get("/schedules/calendar-daily").param("date", "2024-01-01")
+            .header("Authorization", authed.get(1L).getAccessToken()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.archivedVisits[0].memoryId").value(1))
+        .andExpect(jsonPath("$.archivedVisits[0].scheduleName").value("신년여행"));
+  }
+
   MemoryAddReqDto prepareReqMemory(Long pictureId, int placeIdx, int scheduleIdx) {
     List<PlaceMemoryReqDto> placeMemories1 = new ArrayList<>();
     placeMemories1.add(new PlaceMemoryReqDto(

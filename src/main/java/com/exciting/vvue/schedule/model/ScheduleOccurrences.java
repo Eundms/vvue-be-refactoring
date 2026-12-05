@@ -8,6 +8,11 @@ public final class ScheduleOccurrences {
   private ScheduleOccurrences() {}
 
   public static Optional<LocalDate> nextOnOrAfter(Schedule schedule, LocalDate date) {
+    return nextByRule(schedule, date)
+        .filter(next -> schedule.getRepeatThrough() == null || !next.isAfter(schedule.getRepeatThrough()));
+  }
+
+  private static Optional<LocalDate> nextByRule(Schedule schedule, LocalDate date) {
     LocalDate start = schedule.getScheduleDate();
     if (!date.isAfter(start)) return Optional.of(start);
     if (schedule.getRepeatCycle() == RepeatCycle.NONREPEAT) return Optional.empty();

@@ -15,6 +15,7 @@ public class ScheduleResDto {
 
   private Long id;
   private Long marriedId;
+  private Long occurrenceId;
   private String scheduleDate;
   private String curDate;
   private String scheduleName;
@@ -52,8 +53,9 @@ public class ScheduleResDto {
 
   public static ScheduleResDto forVisit(Schedule schedule, LocalDate date) {
     ScheduleResDto dto = from(schedule).setCurDate(date);
-    var plan = schedule.getVisitPlans().get(date.toString());
-    if (plan != null) {
+    var plan = schedule.getOccurrences().get(date);
+    dto.occurrenceId = plan == null ? null : plan.getId();
+    if (plan != null && plan.getStops() != null) {
       dto.plannedStops = plan.getStops();
       dto.plannedPlaces = dto.plannedStops.stream().map(PlannedStop::name).toList();
     }

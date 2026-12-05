@@ -14,6 +14,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 class VvueRecurrenceTest {
+  @org.junit.jupiter.api.Test
+  void repeatEndIncludesTheLastDayAndNeverExtendsOnRetry() {
+    LocalDate day = LocalDate.of(2026, 11, 13);
+    var schedule = Schedule.builder().scheduleDate(day.minusYears(1)).repeatCycle(RepeatCycle.YEARLY).build();
+    schedule.endRepeat(day);
+    schedule.endRepeat(day.plusYears(1));
+    assertThat(ScheduleOccurrences.occursOn(schedule, day.minusYears(1))).isTrue();
+    assertThat(ScheduleOccurrences.occursOn(schedule, day)).isTrue();
+    assertThat(ScheduleOccurrences.nextOnOrAfter(schedule, day.plusDays(1))).isEmpty();
+  }
+
   @ParameterizedTest
   @CsvSource({
       "MONTHLY,2027-01-31,2026-12-31,2027-01-31,false",
@@ -41,7 +52,7 @@ class VvueRecurrenceTest {
     when(repository.findReminderCandidates(date)).thenReturn(schedules);
     ZoneId zone = ZoneId.of(ScheduleTime.ZONE);
     Clock today = Clock.fixed(date.atStartOfDay(zone).toInstant(), zone);
-    var service = new ScheduleServiceImpl(today, repository, null, null);
+    var service = new ScheduleServiceImpl(today, repository, null, null, null);
     assertThat(service.getScheduledDateOnCalendar(1L, date.getYear(), date.getMonthValue())
         .contains(date.toString())).isEqualTo(occurs);
     assertThat(service.getScheduleOnDate(1L, 2L, date)).hasSize(occurs ? 1 : 0);

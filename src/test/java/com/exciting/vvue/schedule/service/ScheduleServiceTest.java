@@ -35,6 +35,9 @@ class ScheduleServiceTest {
     @Mock
     private ScheduleRepositoryImpl scheduleRepository;
 
+    @Mock
+    private com.exciting.vvue.memory.MemoryService memoryService;
+
     private ScheduleServiceImpl scheduleService;
 
     private Married married;
@@ -43,7 +46,7 @@ class ScheduleServiceTest {
 
     @BeforeEach
     void setUp() {
-        scheduleService = new ScheduleServiceImpl(java.time.Clock.systemUTC(), scheduleRepository, null, null);
+        scheduleService = new ScheduleServiceImpl(java.time.Clock.systemUTC(), scheduleRepository, null, null, memoryService);
         married = Married.builder()
                 .id(1L)
                 .build();
@@ -135,12 +138,14 @@ class ScheduleServiceTest {
         // given
         Long marriedId = 1L;
         Long scheduleId = 1L;
-        when(scheduleRepository.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        schedule = Schedule.builder().id(scheduleId).married(married).repeatCycle(RepeatCycle.NONREPEAT).build();
+        when(scheduleRepository.lockById(scheduleId)).thenReturn(Optional.of(schedule));
 
         // when
         scheduleService.deleteSchedule(marriedId, scheduleId);
 
         // then
+        verify(memoryService).deleteForSchedule(scheduleId, marriedId);
         verify(scheduleRepository).delete(schedule);
     }
 
@@ -150,7 +155,7 @@ class ScheduleServiceTest {
         // given
         Long wrongMarriedId = 999L;
         Long scheduleId = 1L;
-        when(scheduleRepository.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(scheduleRepository.lockById(scheduleId)).thenReturn(Optional.of(schedule));
 
         // when & then
         assertThatThrownBy(() -> scheduleService.deleteSchedule(wrongMarriedId, scheduleId))

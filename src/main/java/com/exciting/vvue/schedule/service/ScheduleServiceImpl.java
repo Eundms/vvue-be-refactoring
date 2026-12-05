@@ -1,9 +1,11 @@
 package com.exciting.vvue.schedule.service;
 
+import com.exciting.vvue.schedule.dto.res.ArchivedVisit;
 import com.exciting.vvue.common.exception.ErrorCode;
 import com.exciting.vvue.common.exception.VvueException;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.married.service.MarriedRepository;
+import com.exciting.vvue.memory.MemoryService;
 import com.exciting.vvue.memory.service.UserMemoryRepository;
 import com.exciting.vvue.schedule.ScheduleService;
 import com.exciting.vvue.schedule.dto.req.ScheduleReqDto;
@@ -35,6 +37,7 @@ public class ScheduleServiceImpl implements ScheduleService {
   private final ScheduleRepository scheduleRepository;
   private final MarriedRepository marriedRepository;
   private final UserMemoryRepository userMemoryRepository;
+  private final MemoryService memoryService;
 
   @Override
   public List<Schedule> getReminderSchedules(LocalDate date) {
@@ -133,16 +136,24 @@ public class ScheduleServiceImpl implements ScheduleService {
 
   // 일정 삭제
   @Override
-  public void deleteSchedule(Long marriedId, Long scheduleId) {
+  @Transactional
+  public LocalDate deleteSchedule(Long marriedId, Long scheduleId) {
     // 없는 일정을 삭제하려고 하는 경우 404
     Schedule schedule =
         scheduleRepository
-            .findById(scheduleId)
+            .lockById(scheduleId)
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
     if (!schedule.getMarried().getId().equals(marriedId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
+    if (schedule.getRepeatCycle() != com.exciting.vvue.schedule.model.RepeatCycle.NONREPEAT) {
+      var today = LocalDate.now(clock);
+      schedule.endRepeat(today);
+      return today;
+    }
+    memoryService.deleteForSchedule(scheduleId, marriedId);
     scheduleRepository.delete(schedule);
+    return schedule.getScheduleDate();
   }
 
   // D-day 모든 스케쥴 가져오기
@@ -196,10 +207,17 @@ public class ScheduleServiceImpl implements ScheduleService {
     LocalDate start = period.atDay(1);
     LocalDate end = period.atEndOfMonth();
     // Each supported rule has at most one occurrence in a calendar month.
-    return scheduleRepository.findCalendarCandidates(marriedId, start, end).stream()
+    var scheduled = scheduleRepository.findCalendarCandidates(marriedId, start, end).stream()
         .flatMap(schedule -> ScheduleOccurrences.nextOnOrAfter(schedule, start).stream())
-        .filter(date -> !date.isAfter(end))
+        .filter(date -> !date.isAfter(end));
+    var archived = scheduleRepository.findArchivedVisits(marriedId, start, end).stream().map(ArchivedVisit::date);
+    return java.util.stream.Stream.concat(scheduled, archived)
         .distinct().sorted().map(LocalDate::toString).toList();
+  }
+
+  @Override
+  public List<ArchivedVisit> getArchivedVisits(Long marriedId, LocalDate date) {
+    return scheduleRepository.findArchivedVisits(marriedId, date, date);
   }
 
   @Override

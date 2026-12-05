@@ -39,7 +39,7 @@ public class LocalReminderDelivery {
       ZoneId zone = ZoneId.of(ScheduleTime.ZONE);
       Clock clock = Clock.fixed(occurrence.minusDays(Integer.parseInt(System.getenv().getOrDefault("TEST_LEAD_DAYS", "1"))).atStartOfDay(zone).toInstant(), zone);
       var repository = new ScheduleRepositoryImpl(context.getBean(ScheduleJpaRepository.class));
-      var schedules = new ScheduleServiceImpl(clock, repository, null, null) {
+      var schedules = new ScheduleServiceImpl(clock, repository, null, null, null) {
         @Override
         public List<Schedule> getReminderSchedules(LocalDate date) {
           return super.getReminderSchedules(date).stream()

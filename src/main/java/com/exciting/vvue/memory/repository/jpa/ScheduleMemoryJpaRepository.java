@@ -10,7 +10,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface ScheduleMemoryJpaRepository extends JpaRepository<ScheduleMemory, Long> {
 
-  @Query("select sm from ScheduleMemory sm where sm.scheduleId=:scheduleId and sm.married.id=:userMarriedId and sm.scheduleDate=:day")
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  List<ScheduleMemory> findByScheduleIdAndMarriedIdOrderById(Long scheduleId, Long marriedId);
+
+  @Query("select sm from ScheduleMemory sm where sm.occurrence.series.id=:scheduleId and sm.married.id=:userMarriedId and sm.occurrence.visitDate=:day")
   ScheduleMemory findByScheduleIdAndMarriedIdAndDate(Long scheduleId, Long userMarriedId,
       LocalDate day);
 

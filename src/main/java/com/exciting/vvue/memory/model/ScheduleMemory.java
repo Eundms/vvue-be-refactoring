@@ -1,7 +1,7 @@
 package com.exciting.vvue.memory.model;
 
 import com.exciting.vvue.married.model.Married;
-import com.exciting.vvue.memory.dto.req.MemoryAddReqDto;
+import com.exciting.vvue.schedule.model.ScheduleOccurrence;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,6 +42,10 @@ public class ScheduleMemory {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @jakarta.persistence.OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.PERSIST, optional = false)
+  @JoinColumn(name = "occurrence_id", nullable = false, unique = true)
+  private ScheduleOccurrence occurrence;
+
   @Column(name = "schedule_id")
   private Long scheduleId;
   private String scheduleName;
@@ -77,12 +81,22 @@ public class ScheduleMemory {
     this.married = married;
   }
 
-  public static ScheduleMemory with(MemoryAddReqDto memoryAddReqDto, Married married) {
-    return ScheduleMemory.builder()
-        .scheduleId(memoryAddReqDto.getScheduleId())
-        .scheduleName(memoryAddReqDto.getScheduleName())
-        .scheduleDate(LocalDate.parse(memoryAddReqDto.getScheduleDate()))
+  public LocalDate getScheduleDate() {
+    return occurrence.getVisitDate();
+  }
+
+  public Long getScheduleId() {
+    return occurrence.getSourceScheduleId();
+  }
+
+  public static ScheduleMemory with(ScheduleOccurrence occurrence, Married married) {
+    var memory = ScheduleMemory.builder()
+        .scheduleId(occurrence.getSourceScheduleId())
+        .scheduleName(occurrence.getSeries().getScheduleName())
+        .scheduleDate(occurrence.getVisitDate())
         .married(married)
         .build();
+    memory.occurrence = occurrence;
+    return memory;
   }
 }

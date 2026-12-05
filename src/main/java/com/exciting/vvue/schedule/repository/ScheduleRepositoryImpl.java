@@ -1,5 +1,6 @@
 package com.exciting.vvue.schedule.repository;
 
+import com.exciting.vvue.schedule.dto.res.ArchivedVisit;
 import com.exciting.vvue.schedule.model.DateType;
 import com.exciting.vvue.schedule.model.Schedule;
 import com.exciting.vvue.schedule.repository.jpa.ScheduleJpaRepository;
@@ -44,6 +45,16 @@ public class ScheduleRepositoryImpl implements ScheduleRepository {
   @Override
   public Optional<Schedule> findById(Long scheduleId) {
     return scheduleJpaRepository.findById(scheduleId);
+  }
+
+  @Override
+  public Optional<Schedule> lockById(Long id) {
+    return scheduleJpaRepository.lockById(id);
+  }
+
+  @Override
+  public List<ArchivedVisit> findArchivedVisits(Long marriedId, LocalDate start, LocalDate end) {
+    return scheduleJpaRepository.findArchivedVisits(marriedId, start, end);
   }
 
   @Override
