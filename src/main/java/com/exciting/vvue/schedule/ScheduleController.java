@@ -175,7 +175,7 @@ public class ScheduleController implements ScheduleApi {
       @AuthenticatedMarried Married married) {
 
     long idCursor = pagingReqDto.getIdCursor() != null ? pagingReqDto.getIdCursor() : -1L;
-    int size = pagingReqDto.getSize();
+    int size = com.exciting.vvue.common.paging.PageSize.checked(pagingReqDto.getSize());
     return scheduleService.getAllSchedule(married, idCursor, size);
   }
 }

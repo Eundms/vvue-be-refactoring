@@ -25,9 +25,9 @@ public class NotificationController implements NotificationApi {
 
   @GetMapping
   @Override
-  public VvueNotificationListDto getAllNotification(Long nextCursor, int size) {
+  public VvueNotificationListDto getAllNotification(Long nextCursor, @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size) {
     Long userId = AuthContext.getUserId();
-    return notificationService.getAllNotificationBy(userId, nextCursor, size);
+    return notificationService.getAllNotificationBy(userId, nextCursor, com.exciting.vvue.common.paging.PageSize.checked(size));
   }
 
   @GetMapping("/not-read")

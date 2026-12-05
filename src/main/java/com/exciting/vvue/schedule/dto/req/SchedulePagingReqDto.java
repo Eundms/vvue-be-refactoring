@@ -21,5 +21,5 @@ public class SchedulePagingReqDto {
   @NotNull
   @Positive
   @Schema(description = "페이지 크기", example = "10")
-  private Integer size;
+  private Integer size = 20;
 }
