@@ -13,6 +13,13 @@ public class OAuthUserRegistrationService {
 
   private final UserRepository userRepository;
 
+  public User requireExisting(OAuthUserInfo identity, long userId) {
+    return userRepository.findByProviderAndProviderId(identity.getProvider(), identity.getProviderId())
+        .filter(user -> user.getId() == userId)
+        .orElseThrow(() -> new com.exciting.vvue.common.exception.VvueException(
+            com.exciting.vvue.common.exception.ErrorCode.UNAUTHORIZED_USER, "세션이 종료되었습니다."));
+  }
+
   public User registerIfNotExists(OAuthUserInfo oauthUser) {
     return userRepository.findByProviderAndProviderId(oauthUser.getProvider(),
             oauthUser.getProviderId())

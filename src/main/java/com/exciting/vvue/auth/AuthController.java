@@ -44,6 +44,18 @@ public class AuthController implements AuthApi {
 
     User saved = oAuthUserRegistrationService.registerIfNotExists(oauthUser);
 
+    return createSession(saved, response);
+  }
+
+  @NoAuth
+  @PostMapping("/session/{userId}")
+  public AuthResDto renewSession(@org.springframework.web.bind.annotation.PathVariable long userId,
+      @RequestHeader("Authorization") String authorization, HttpServletResponse response) {
+    User user = oAuthUserRegistrationService.requireExisting(keycloak.verify(authorization), userId);
+    return createSession(user, response);
+  }
+
+  private AuthResDto createSession(User saved, HttpServletResponse response) {
     String accessToken = authService.accessToken(saved);
 
     LandingStatus status = LandingStatus.from(landingService.getAllRelatedInfo(saved.getId()));
