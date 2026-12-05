@@ -36,31 +36,12 @@ public class FileManageUtil {
    */
   public String uploadFile(MultipartFile multipartFile, String uploadFilePath)
  {
-    // 업로드하는 파일 경로 만들기
-
-    log.debug("uploadFilePath :" + uploadFilePath);
-
-    // 파일 이름을 가져와서 UUID로 변환
-    String originalFileName = multipartFile.getOriginalFilename();
-    String uploadFileName = getUuidFileName(originalFileName);
-
-    // 파일 저장 경로
-    String keyName = uploadFilePath + "/" + uploadFileName; // ex) 구분/년/월/일/파일.확장자
-
-    try (InputStream inputStream = multipartFile.getInputStream()) {
-
-      // S3에 파일 업로드 (AWS SDK v2 방식)
-      PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-          .bucket(bucketName)
-          .key(keyName)
-          .contentType(multipartFile.getContentType())
-          .build();
-
-      s3Client.putObject(putObjectRequest,
-          RequestBody.fromInputStream(inputStream, multipartFile.getSize()));
-
+    String keyName = uploadFilePath + "/" + UUID.randomUUID() + ".webp";
+    try (SanitizedImage image = SanitizedImage.from(multipartFile)) {
+      PutObjectRequest request = PutObjectRequest.builder().bucket(bucketName).key(keyName)
+          .contentType("image/webp").build();
+      s3Client.putObject(request, RequestBody.fromFile(image.path()));
     } catch (IOException e) {
-      log.error("File upload failed", e);
       throw new VvueException(ErrorCode.FILE_UPLOAD_FAILED);
     }
 
@@ -87,14 +68,6 @@ public class FileManageUtil {
     }
 
     return result;
-  }
-
-  /**
-   * UUID 파일명 반환
-   */
-  private String getUuidFileName(String fileName) {
-    String ext = fileName.substring(fileName.lastIndexOf(".") + 1);
-    return UUID.randomUUID() + "." + ext;
   }
 
 }
