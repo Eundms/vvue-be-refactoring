@@ -28,8 +28,14 @@ public class VvueNotificationRepositoryImpl implements VvueNotificationRepositor
   }
 
   @Override
-  public List<VvueNotification> findByReceiverId(Long userId) {
-    return vvueNotificationJpaRepository.findByReceiverId(userId);
+  public List<VvueNotification> pageBefore(Long userId, long before, int size) {
+    return vvueNotificationJpaRepository.findByReceiverIdAndIdLessThanOrderByIdDesc(userId, before,
+        org.springframework.data.domain.PageRequest.of(0, size));
+  }
+
+  @Override
+  public boolean hasBefore(Long userId, long before) {
+    return vvueNotificationJpaRepository.existsByReceiverIdAndIdLessThan(userId, before);
   }
 
   @Override

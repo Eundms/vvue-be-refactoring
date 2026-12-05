@@ -7,7 +7,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface VvueNotificationRepository {
 
-  List<VvueNotification> findByReceiverId(Long userId);
+  List<VvueNotification> pageBefore(Long userId, long before, int size);
+
+  boolean hasBefore(Long userId, long before);
 
   int countUnReadByReceiverId(Long userId);
 

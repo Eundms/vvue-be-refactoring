@@ -36,6 +36,11 @@ public interface VvueNotificationJpaRepository extends JpaRepository<VvueNotific
   @Query("select count(distinct vn.id) from VvueNotification vn where vn.receiverId=:userId and vn.isRead = false")
   int countUnReadByReceiverId(Long userId);
 
+  List<VvueNotification> findByReceiverIdAndIdLessThanOrderByIdDesc(Long userId, long before,
+      org.springframework.data.domain.Pageable page);
+
+  boolean existsByReceiverIdAndIdLessThan(Long userId, long before);
+
   @Modifying(clearAutomatically = true)
   @Query("update VvueNotification vn set vn.isRead = true where vn.receiverId=:userId and vn.isRead = false")
   void readAllUnReadNotify(Long userId);

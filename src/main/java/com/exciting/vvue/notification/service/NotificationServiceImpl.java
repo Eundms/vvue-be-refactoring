@@ -65,30 +65,15 @@ public class NotificationServiceImpl implements NotificationService {
   @Override
   public VvueNotificationListDto getAllNotificationBy(Long userId, Long nextCursor,
       int size) {
-    log.debug("[SIZE]>> " + vvueNotificationRepository.findByReceiverId(userId).size());
-    List<VvueNotification> allNotifications =
-        vvueNotificationRepository.findByReceiverId(userId);
-    List<VvueNotificationResDto> res = allNotifications
-        .stream()
-        .filter(x -> nextCursor == null || nextCursor < 0 || x.getId() < nextCursor)
-        .sorted(Comparator.comparing(VvueNotification::getId).reversed())
-        .limit(size)
-        .map(VvueNotificationResDto::from)
-        .toList();
-    log.debug("[SIZE2]>> " + res.size());
-    Optional<VvueNotificationResDto> maxValue = res.stream()
-        .min(Comparator.comparing(VvueNotificationResDto::getId));
-    Long lastCursorId = maxValue.isEmpty() ? -1 : maxValue.get().getId();
-    long nextNotifyCnt = allNotifications
-        .stream()
-        .filter(x -> x.getId() < lastCursorId)
-        .count();
-
-    log.debug("[SIZE3] " + res.size());
+    long before = nextCursor == null || nextCursor < 0 ? Long.MAX_VALUE : nextCursor;
+    List<VvueNotificationResDto> res = vvueNotificationRepository.pageBefore(userId, before, size)
+        .stream().map(VvueNotificationResDto::from).toList();
+    long lastCursorId = res.isEmpty() ? -1L : res.getLast().getId();
+    boolean hasNext = res.size() == size && vvueNotificationRepository.hasBefore(userId, lastCursorId);
     return VvueNotificationListDto.builder()
         .vvueNotificationResDtoList(res)
         .lastCursorId(lastCursorId)
-        .hasNext(nextNotifyCnt != 0)
+        .hasNext(hasNext)
         .build();
   }
 
