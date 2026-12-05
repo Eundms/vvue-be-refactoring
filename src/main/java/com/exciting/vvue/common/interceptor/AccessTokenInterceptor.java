@@ -38,13 +38,20 @@ public class AccessTokenInterceptor implements AsyncHandlerInterceptor {
     }
 
     String token = resolveToken(request);
+    Long userId;
+    AuthContext.clear();
     try {
       validateToken(token);
+      userId = Long.valueOf(jwtUtil.getClaimBy(token, "id"));
     } catch (Exception e) {
       response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
       return false;
     }
-    setAuthenticatedUser(request, token);
+    if (!userService.existsById(userId)) {
+      response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+      return false;
+    }
+    AuthContext.setUserId(userId);
 
     return true;
   }
@@ -102,17 +109,4 @@ public class AccessTokenInterceptor implements AsyncHandlerInterceptor {
     }
   }
 
-  private void setAuthenticatedUser(HttpServletRequest request, String token) {
-    String userId = jwtUtil.getClaimBy(token, "id");
-
-    try {
-      if (userService.existsById(Long.valueOf(userId))) {
-        AuthContext.setUserId(Long.valueOf(userId));
-      }
-      log.info("Valid User Set : userId={}", userId);
-    } catch (VvueException e) {
-      log.error("Not Valid User: userId={}", userId, e);
-      throw new InvalidTokenException("Not Valid User");
-    }
-  }
 }
