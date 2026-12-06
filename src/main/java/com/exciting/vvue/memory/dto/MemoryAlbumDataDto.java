@@ -8,14 +8,14 @@ import lombok.ToString;
 @Getter
 @Setter
 @ToString
+@lombok.AllArgsConstructor
 @NoArgsConstructor
 public class MemoryAlbumDataDto {
 
   private Long scheduleMemoryId;
   private String pictureUrl;
 
-  public MemoryAlbumDataDto(Long scheduleMemoryId, String pictureUrl) {
-    this.scheduleMemoryId = scheduleMemoryId;
-    this.pictureUrl = pictureUrl;
-  }
+  private String scheduleName;
+  private java.time.LocalDate scheduleDate;
+  private String note;
 }

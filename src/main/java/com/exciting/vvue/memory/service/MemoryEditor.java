@@ -34,6 +34,9 @@ public class MemoryEditor {
     if (visit == null || !visit.getMarried().isMarried(author)) throw missing();
     var day = visit.getUserMemories().stream().filter(m -> m.getUser().getId() == author)
         .findFirst().orElseThrow(MemoryEditor::missing);
+    var stops = edit.placeMemories().stream()
+        .filter(row -> MemoryContent.hasPlaceRecord(row.comment(), row.rating(), row.pictureIds())).toList();
+    MemoryContent.requireRecord(edit.comment(), edit.pictureId(), stops);
     Map<Long, PlaceMemory> own = new HashMap<>();
     Set<Long> previous = new HashSet<>();
     if (day.getPicture() != null) previous.add(day.getPicture().getId());
@@ -44,7 +47,7 @@ public class MemoryEditor {
     }
     Set<Long> requested = new HashSet<>();
     if (edit.pictureId() != null) requested.add(edit.pictureId());
-    edit.placeMemories().forEach(row -> requested.addAll(row.pictureIds()));
+    stops.forEach(row -> requested.addAll(row.pictureIds()));
     Set<Long> locks = new HashSet<>(previous);
     locks.addAll(requested);
     Map<Long, Picture> allowed = new HashMap<>();
@@ -56,7 +59,7 @@ public class MemoryEditor {
     }
     if (!allowed.keySet().containsAll(requested)) throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
     day.revise(edit.comment(), allowed.get(edit.pictureId()));
-    for (Stop stop : edit.placeMemories()) {
+    for (Stop stop : stops) {
       PlaceMemory row;
       if (stop.entryId() == null) {
         row = PlaceMemory.builder().scheduleMemory(visit).user(day.getUser()).rating(stop.rating())

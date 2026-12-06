@@ -81,20 +81,23 @@ public class MemoryServiceImpl implements MemoryService {
       throw new VvueException(ErrorCode.USER_MEMORY_ALREADY_EXISTS);
     }
     String comment = memoryAddReqDto.getComment();
-    List<PlaceMemoryReqDto> placeMemoryReqDtos = memoryAddReqDto.getPlaceMemories();
+    List<PlaceMemoryReqDto> places = memoryAddReqDto.getPlaceMemories();
+    List<PlaceMemoryReqDto> placeMemoryReqDtos = places == null ? List.of() : places.stream()
+        .filter(row -> MemoryContent.hasPlaceRecord(row.getComment(), row.getRating(), row.getPictureIds())).toList();
+    MemoryContent.requireRecord(comment, memoryAddReqDto.getPictureId(), placeMemoryReqDtos);
     Set<Long> pictureIds = placeMemoryReqDtos.stream()
         .flatMap(req -> req.getPictureIds().stream()).collect(Collectors.toSet());
-    pictureIds.add(memoryAddReqDto.getPictureId());
-    Map<Long, Picture> pictureMap = pictureRepository.lockForMemory(pictureIds).stream()
+    if (memoryAddReqDto.getPictureId() != null) pictureIds.add(memoryAddReqDto.getPictureId());
+    Map<Long, Picture> pictureMap = pictureIds.isEmpty() ? Map.of() : pictureRepository.lockForMemory(pictureIds).stream()
         .collect(Collectors.toMap(Picture::getId, Function.identity()));
-    Picture userMemoryPicture = pictureMap.get(memoryAddReqDto.getPictureId());
-    if (userMemoryPicture == null || pictureMap.size() != pictureIds.size() || pictureMap.values().stream()
+    Picture userMemoryPicture = memoryAddReqDto.getPictureId() == null ? null : pictureMap.get(memoryAddReqDto.getPictureId());
+    if (pictureMap.size() != pictureIds.size() || pictureMap.values().stream()
         .anyMatch(photo -> !photo.belongsTo(com.exciting.vvue.picture.model.PictureUsedFor.MARRIED_RELATED, userMarried.getId()))) {
       throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
     }
 
     userMemoryRepository.save(
-        UserMemory.with(comment, userMemoryPicture, scheduleMemory, user));
+        UserMemory.with(comment == null ? "" : comment, userMemoryPicture, scheduleMemory, user));
 
     // PlaceMemory 저장
     // 미리 Place 및 Picture 조회
@@ -216,7 +219,15 @@ public class MemoryServiceImpl implements MemoryService {
           for (UserMemory userMemory : x.getUserMemories()) {
             if (userMemory.getPicture() != null) imgUrl = userMemory.getPicture().getUrl();
           }
-          return new MemoryAlbumDataDto(x.getId(), imgUrl);
+          if (imgUrl.isEmpty()) imgUrl = x.getPlaceMemories().stream()
+              .sorted(java.util.Comparator.comparing(PlaceMemory::getId))
+              .flatMap(place -> place.getPlaceMemoryImageList().stream().sorted(java.util.Comparator.comparing(PlaceMemoryImage::getId)))
+              .map(image -> image.getPicture().getUrl()).findFirst().orElse("");
+          String note = x.getUserMemories().stream().map(UserMemory::getComment)
+              .filter(org.springframework.util.StringUtils::hasText).findFirst()
+              .orElseGet(() -> x.getPlaceMemories().stream().map(PlaceMemory::getComment)
+                  .filter(org.springframework.util.StringUtils::hasText).findFirst().orElse(""));
+          return new MemoryAlbumDataDto(x.getId(), imgUrl, x.getScheduleName(), x.getScheduleDate(), note);
         })
         .toList();
 

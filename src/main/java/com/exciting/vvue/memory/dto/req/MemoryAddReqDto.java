@@ -1,7 +1,8 @@
 package com.exciting.vvue.memory.dto.req;
 
 import java.util.List;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -26,13 +27,12 @@ public class MemoryAddReqDto {
   @NotNull(message = "[필수] scheduleDate")
   private String scheduleDate;
 
-  @NotBlank(message = "[필수] comment")
-  @Size(min = 1, max = 300, message = "[범위] comment의 길이 : 1자이상 300자이하")
+  @Size(max = 300)
   private String comment;
 
-  @NotNull(message = "[필수] pictureId")
+  @Positive
   private Long pictureId;
 
-  private List<PlaceMemoryReqDto> placeMemories; // 해당 추억에 갔던 장소들
+  private List<@NotNull @Valid PlaceMemoryReqDto> placeMemories; // 해당 추억에 갔던 장소들
 
 }

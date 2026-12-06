@@ -13,8 +13,13 @@ import lombok.Setter;
 @NoArgsConstructor
 public class PlaceMemoryReqDto {
 
+  @jakarta.validation.constraints.NotNull
   private PlaceReqDto place;
+  @jakarta.validation.constraints.NotNull
+  @jakarta.validation.constraints.Min(-1)
+  @jakarta.validation.constraints.Max(5)
   private Float rating;
   private String comment;
-  private List<Long> pictureIds;
+  @jakarta.validation.constraints.NotNull
+  private List<@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Positive Long> pictureIds;
 }
