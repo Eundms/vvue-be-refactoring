@@ -6,6 +6,6 @@ import java.util.List;
 
 public interface MemoryPlaceService {
 
-  List<PlaceMemoryToMapDto> getMemoriablePlaceByMarriedId(Long marriedId,
+  List<PlaceMemoryToMapDto> getMemoriablePlaceByMarriedId(Long marriedId, Long viewer,
       MemoryPlaceFindDto findCondition);
 }

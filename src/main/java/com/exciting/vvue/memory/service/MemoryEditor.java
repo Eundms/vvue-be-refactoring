@@ -22,6 +22,16 @@ public class MemoryEditor {
   private final EntityManager em;
   private final PictureRepository pictures;
 
+  @Transactional
+  public void reply(long id, long viewer, String comment) {
+    var visit = em.find(ScheduleMemory.class, id, LockModeType.PESSIMISTIC_WRITE);
+    if (visit == null || !visit.getMarried().isMarried(viewer) || visit.getLetterAuthorId() == null)
+      throw missing();
+    if (!visit.lockedFor(viewer)) return;
+    em.persist(UserMemory.with(comment.strip(), null, visit,
+        em.getReference(com.exciting.vvue.user.model.User.class, viewer)));
+  }
+
   public record Edit(@NotNull @Size(max=255) String comment, @Positive Long pictureId,
                      @NotNull List<@NotNull @Valid Stop> placeMemories) {}
   public record Stop(Long entryId, @NotNull @Valid PlaceReqDto place, @NotNull @Min(-1) @Max(5) Float rating,

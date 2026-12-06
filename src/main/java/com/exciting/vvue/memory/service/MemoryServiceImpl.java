@@ -72,7 +72,13 @@ public class MemoryServiceImpl implements MemoryService {
     if (scheduleMemory == null) { // 부부 중 아무도 작성하지 않음
       scheduleMemory = scheduleMemoryRepository.save(
           ScheduleMemory.with(schedule.occurrenceFor(day), userMarried));
+      if (memoryAddReqDto.isTogether()) {
+        scheduleMemory.setLetterAuthorId(user.getId());
+        scheduleMemory.setPreviewPalette(memoryAddReqDto.getPreviewPalette());
+      }
     }
+    if (scheduleMemory.getLetterAuthorId() != null && !org.springframework.util.StringUtils.hasText(memoryAddReqDto.getComment()))
+      throw new VvueException(ErrorCode.BAD_REQUEST);
 
     // UserMemory 저장
     UserMemory userMemory = userMemoryRepository.findByUserIdAndScheduleMemoryId(user.getId(),
@@ -171,6 +177,11 @@ public class MemoryServiceImpl implements MemoryService {
     if (!scheduleMemory.get().getMarried().isMarried(userId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
+    if (scheduleMemory.get().lockedFor(userId)) {
+      var dto = MemoryResDto.from(scheduleMemory.get(), List.of(), List.of());
+      dto.setLetterSender(scheduleMemory.get().letterSender());
+      return dto;
+    }
     List<UserMemory> userMemories = userMemoryRepository.findByScheduleMemory_Id(scheduleMemoryId);
     List<PlaceMemory> placeMemories = placeMemoryRepository.findByScheduleMemory_Id(
         scheduleMemoryId);
@@ -188,6 +199,7 @@ public class MemoryServiceImpl implements MemoryService {
     if (!scheduleMemory.get().getMarried().isMarried(userId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
+    if (scheduleMemory.get().lockedFor(userId)) throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     deleteVisit(scheduleMemory.get());
   }
 
@@ -208,13 +220,15 @@ public class MemoryServiceImpl implements MemoryService {
   }
 
   @Override
-  public MemoryAlbumResDto getAllThumbnail(Married married, Long nextCursor,
+  public MemoryAlbumResDto getAllThumbnail(Married married, Long viewer, Long nextCursor,
       int size) {
     List<ScheduleMemory> scheduleMemories = scheduleMemoryRepository.findByMarriedIdWithCursor(
         married.getId(), nextCursor, size);
 
     List<MemoryAlbumDataDto> res = scheduleMemories.stream()
         .map(x -> {
+          if (x.lockedFor(viewer)) return new MemoryAlbumDataDto(x.getId(), "", x.getScheduleName(),
+              x.getScheduleDate(), "", x.letterSender(), x.getPreviewPalette());
           String imgUrl = "";
           for (UserMemory userMemory : x.getUserMemories()) {
             if (userMemory.getPicture() != null) imgUrl = userMemory.getPicture().getUrl();
@@ -227,7 +241,7 @@ public class MemoryServiceImpl implements MemoryService {
               .filter(org.springframework.util.StringUtils::hasText).findFirst()
               .orElseGet(() -> x.getPlaceMemories().stream().map(PlaceMemory::getComment)
                   .filter(org.springframework.util.StringUtils::hasText).findFirst().orElse(""));
-          return new MemoryAlbumDataDto(x.getId(), imgUrl, x.getScheduleName(), x.getScheduleDate(), note);
+          return new MemoryAlbumDataDto(x.getId(), imgUrl, x.getScheduleName(), x.getScheduleDate(), note, null, null);
         })
         .toList();
 

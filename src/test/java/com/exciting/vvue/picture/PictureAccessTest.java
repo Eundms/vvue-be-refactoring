@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 class PictureAccessTest {
   private final MarriedService couples = mock(MarriedService.class);
-  private final PictureAccess access = new PictureAccess(couples);
+  private final PictureAccess access = new PictureAccess(couples, mock(PictureRepository.class));
 
   @Test void profileIsAvailableToOwnerAndConfirmedPartnerOnly() {
     when(couples.getSpouseId(2L)).thenReturn(1L);

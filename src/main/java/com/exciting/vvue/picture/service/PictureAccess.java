@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 public class PictureAccess {
   private final MarriedService married;
 
+  private final com.exciting.vvue.picture.repository.PictureRepository pictures;
+
   public void require(Picture picture, Long viewer, boolean reading) {
     if (viewer == null) throw new VvueException(ErrorCode.UNAUTHORIZED_USER);
     String key = picture.storageKey();
@@ -24,6 +26,7 @@ public class PictureAccess {
       Long peer = married.getSpouseId(viewer);
       allowed = peer != null && key.startsWith("image/user/" + peer + "/");
     }
+    if (allowed && key.startsWith("image/married/") && pictures.hiddenFrom(picture.getId(), viewer) > 0) allowed = false;
     if (!allowed) throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
   }
 }

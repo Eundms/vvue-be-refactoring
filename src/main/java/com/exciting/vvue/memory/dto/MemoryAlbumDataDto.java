@@ -18,4 +18,6 @@ public class MemoryAlbumDataDto {
   private String scheduleName;
   private java.time.LocalDate scheduleDate;
   private String note;
+  private String letterSender;
+  private String previewPalette;
 }

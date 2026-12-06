@@ -14,6 +14,14 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PictureRepository extends JpaRepository<Picture, Long> {
 
+  @Query("""
+      select count(m) from ScheduleMemory m where m.letterAuthorId <> :viewer
+        and not exists (select u.id from UserMemory u where u.scheduleMemory=m and u.user.id=:viewer)
+        and (exists (select u.id from UserMemory u where u.scheduleMemory=m and u.picture.id=:photo)
+          or exists (select i.id from PlaceMemoryImage i where i.placeMemory.scheduleMemory=m and i.picture.id=:photo))
+      """)
+  long hiddenFrom(@Param("photo") Long photo, @Param("viewer") Long viewer);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select p from Picture p where p.id in :ids order by p.id")
   List<Picture> lockForMemory(@Param("ids") Collection<Long> ids);

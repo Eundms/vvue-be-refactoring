@@ -35,4 +35,13 @@ public class MemoryAddReqDto {
 
   private List<@NotNull @Valid PlaceMemoryReqDto> placeMemories; // 해당 추억에 갔던 장소들
 
+  private boolean together;
+  @jakarta.validation.constraints.Pattern(regexp = "[0-9a-f]{24}")
+  private String previewPalette;
+
+  public MemoryAddReqDto(Long scheduleId, String scheduleName, String scheduleDate, String comment,
+      Long pictureId, List<PlaceMemoryReqDto> places) {
+    this(scheduleId, scheduleName, scheduleDate, comment, pictureId, places, false, null);
+  }
+
 }

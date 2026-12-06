@@ -43,4 +43,5 @@ public class MemoryResDto {
         .placeMemories(PlaceMemoryResDto.from(placeMemories))
         .build();
   }
+  @lombok.Setter private String letterSender;
 }

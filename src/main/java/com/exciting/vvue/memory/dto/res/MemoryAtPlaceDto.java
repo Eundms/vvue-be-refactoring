@@ -19,5 +19,7 @@ public class MemoryAtPlaceDto {
   private List<Review> reviews;
   private PictureDto visitCover;
 
+  private String letterSender;
+
   public record Review(Long authorId, String nickname, String comment) {}
 }

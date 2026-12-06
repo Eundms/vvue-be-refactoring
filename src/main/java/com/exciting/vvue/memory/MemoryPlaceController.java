@@ -33,7 +33,7 @@ public class MemoryPlaceController implements MemoryPlaceApi {
         .filter(java.util.Objects::nonNull)
         .map(user -> new PlaceMemoryMapResDto.Participant(user.getId(), user.getNickname(), viewer.equals(user.getId())))
         .toList();
-    List<PlaceMemoryToMapDto> placeMemories = memoryPlaceService.getMemoriablePlaceByMarriedId(couple.getId(), findCondition);
+    List<PlaceMemoryToMapDto> placeMemories = memoryPlaceService.getMemoriablePlaceByMarriedId(couple.getId(), viewer, findCondition);
     return PlaceMemoryMapResDto.of(placeMemories, participants);
   }
 }

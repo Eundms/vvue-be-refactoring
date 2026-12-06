@@ -99,4 +99,17 @@ public class ScheduleMemory {
     memory.occurrence = occurrence;
     return memory;
   }
+  private Long letterAuthorId;
+  private String previewPalette;
+
+  public boolean lockedFor(Long viewer) {
+    return letterAuthorId != null && !letterAuthorId.equals(viewer)
+        && userMemories.stream().noneMatch(entry -> entry.getUser().getId().equals(viewer));
+  }
+
+  public String letterSender() {
+    return married.getFirst().getId().equals(letterAuthorId)
+        ? married.getFirst().getNickname() : married.getSecond().getNickname();
+  }
+
 }

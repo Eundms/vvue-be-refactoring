@@ -59,10 +59,23 @@ public class MemoryController implements MemoryApi {
 
   private final com.exciting.vvue.memory.service.MemoryEditor editor;
 
+  @PostMapping("/{memoryId}/reply")
+  public void reply(@PathVariable Long memoryId, @Valid @RequestBody EditNote note) {
+    editor.reply(memoryId, AuthContext.getUserId(), note.comment());
+  }
+
   @PutMapping("/{memoryId}")
   public void updateMemory(@PathVariable Long memoryId,
       @Valid @RequestBody com.exciting.vvue.memory.service.MemoryEditor.Edit request) {
     editor.update(memoryId, AuthContext.getUserId(), request);
+  }
+
+  // A dedicated route ensures older API pods cannot silently publish a locked letter.
+  @PostMapping("/letters")
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public MemoryCreateResDto addLetter(@RequestBody @Validated MemoryAddReqDto request) {
+    request.setTogether(true);
+    return addMemory(request);
   }
 
   @PostMapping
@@ -101,6 +114,6 @@ public class MemoryController implements MemoryApi {
   public MemoryAlbumResDto getAllMemory(Long nextCursor, @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size) {
     Long userId = AuthContext.getUserId();
     Married married = marriedService.getMarriedByUserIdWithDetails(userId);
-    return memoryService.getAllThumbnail(married, nextCursor, com.exciting.vvue.common.paging.PageSize.checked(size));
+    return memoryService.getAllThumbnail(married, userId, nextCursor, com.exciting.vvue.common.paging.PageSize.checked(size));
   }
 }

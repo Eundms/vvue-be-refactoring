@@ -25,7 +25,7 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
 
   @Override
   @org.springframework.transaction.annotation.Transactional(readOnly = true)
-  public List<PlaceMemoryToMapDto> getMemoriablePlaceByMarriedId(Long marriedId,
+  public List<PlaceMemoryToMapDto> getMemoriablePlaceByMarriedId(Long marriedId, Long viewer,
       MemoryPlaceFindDto findCondition) {
     List<PlaceMemory> placeMemories = placeMemoryJpaRepository.findAllByMarriedId(marriedId);
 
@@ -44,6 +44,8 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
                 Long scheduleId = scheduleEntry.getKey();
                 List<PlaceMemory> scheduleMemoryList = scheduleEntry.getValue();
                 var visit = scheduleMemoryList.get(0).getScheduleMemory();
+                if (visit.lockedFor(viewer)) return new MemoryAtPlaceDto(scheduleId, visit.getScheduleName(),
+                    visit.getScheduleDate(), List.of(), List.of(), null, visit.letterSender());
                 var photos = scheduleMemoryList.stream()
                     .flatMap(pm -> pm.getPlaceMemoryImageList().stream())
                     .sorted(Comparator.comparing(image -> image.getId()))
@@ -59,7 +61,7 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
                     .min(Comparator.comparing(memory -> memory.getId()))
                     .map(memory -> PictureDto.from(memory.getPicture())).orElse(null) : null;
                 return new MemoryAtPlaceDto(scheduleId, visit.getScheduleName(), visit.getScheduleDate(),
-                    photos, reviews, cover);
+                    photos, reviews, cover, null);
               })
               .sorted(Comparator.comparing(MemoryAtPlaceDto::getScheduleDate)
                   .thenComparing(MemoryAtPlaceDto::getMemoryId).reversed())
