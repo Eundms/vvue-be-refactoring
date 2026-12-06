@@ -69,6 +69,11 @@ public class MemoryServiceImpl implements MemoryService {
     }
     ScheduleMemory scheduleMemory = scheduleMemoryRepository.findByScheduleIdAndMarriedIdAndDate(
         scheduleId, userMarried.getId(), day);
+    // A concurrent first writer may have already chosen immediate sharing.
+    // Reject a stale private submission before persisting its text or pictures.
+    if (scheduleMemory != null && memoryAddReqDto.isTogether()) {
+      throw new VvueException(ErrorCode.BAD_REQUEST);
+    }
     if (scheduleMemory == null) { // 부부 중 아무도 작성하지 않음
       scheduleMemory = scheduleMemoryRepository.save(
           ScheduleMemory.with(schedule.occurrenceFor(day), userMarried));
