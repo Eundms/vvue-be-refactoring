@@ -14,6 +14,9 @@ public class NotificationPreferences {
   private Integer activityMask;
   public int getActivityMask() { return activityMask == null ? 7 : activityMask; }
 
+  private Boolean letterPush;
+  public boolean isLetterPushEnabled() { return !Boolean.FALSE.equals(letterPush); }
+
   private String quietStart;
   private String quietEnd;
 

@@ -5,6 +5,7 @@ import java.util.Optional;
 import lombok.Getter;
 
 public enum EventType {
+  LETTER_ARRIVED(NotificationType.LETTER,"LETTER","PEER","편지 도착","편지가 도착했어요."),
   VISIT_CHANGED(NotificationType.SCHEDULE, "PLACES", "PEER", "방문 장소 변경", "%s 방문 계획이 바뀌었어요."),
   MEMORY_CREATED(NotificationType.MEMORY, "MEMORY", "PEER", "새 추억", "%s에 새 추억이 등록됐어요."),
   SCHEDULE_CREATE(NotificationType.SCHEDULE, "CREATE", "PEER",

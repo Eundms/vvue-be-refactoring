@@ -31,6 +31,15 @@ public class NotificationSettingsController {
     return ResponseEntity.noContent().build();
   }
 
+  @PutMapping("/letter")
+  public ResponseEntity<Void> letter(@RequestBody boolean enabled) {
+    db.update("""
+        insert into notification_preferences(user_id,reminder_mask,letter_push) values(?,130,?)
+        on duplicate key update letter_push=values(letter_push)
+        """, AuthContext.getUserId(), enabled);
+    return ResponseEntity.noContent().build();
+  }
+
   public record QuietHours(String start, String end) {}
 
   @PutMapping("/quiet")

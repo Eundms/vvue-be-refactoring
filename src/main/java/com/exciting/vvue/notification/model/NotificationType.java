@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum NotificationType {
   // 이벤트 기반
+  LETTER("편지"),
   MEMORY("후기"),
   SCHEDULE("일정"),
   // 등록 날짜 기반

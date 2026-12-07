@@ -71,7 +71,7 @@ public class WebPushSender {
         db.queryForList(
             """
 select q.id,q.attempts,d.id device_id,d.endpoint,d.public_key,d.auth,
-       n.id notification_id,n.title,n.body,n.target_path,p.quiet_start,p.quiet_end
+       n.id notification_id,n.title,n.body,n.target_path,(n.notification_type='LETTER' and coalesce(p.letter_push,true)=false) as suppressed,p.quiet_start,p.quiet_end
 from push_delivery q join push_device d on d.id=q.device_id
 join vvue_notification n on n.id=q.notification_id and n.receiver_id=d.user_id
 left join notification_preferences p on p.user_id=d.user_id
@@ -79,7 +79,7 @@ where q.available_at<=utc_timestamp(6) order by q.available_at,q.id limit 1 for 
 """);
     if (jobs.isEmpty()) return false;
     var job = jobs.get(0);
-    if (com.exciting.vvue.notification.settings.NotificationPreferences.quietAt(
+    if (((Number) job.get("suppressed")).intValue() != 0 || com.exciting.vvue.notification.settings.NotificationPreferences.quietAt(
         (String) job.get("quiet_start"), (String) job.get("quiet_end"),
         java.time.LocalTime.now(java.time.ZoneId.of("Asia/Seoul")))) {
       db.update("delete from push_delivery where id=?", job.get("id"));
