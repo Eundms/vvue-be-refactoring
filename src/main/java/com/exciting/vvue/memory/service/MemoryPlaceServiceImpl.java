@@ -8,6 +8,11 @@ import com.exciting.vvue.memory.model.PlaceMemory;
 import com.exciting.vvue.memory.repository.jpa.PlaceMemoryJpaRepository;
 import com.exciting.vvue.picture.dto.PictureDto;
 import com.exciting.vvue.place.dto.res.PlaceResDto;
+import com.exciting.vvue.common.exception.ErrorCode;
+import com.exciting.vvue.common.exception.VvueException;
+import com.exciting.vvue.memory.model.MapPlaceLink;
+import com.exciting.vvue.memory.repository.jpa.MapPlaceLinkRepository;
+import com.exciting.vvue.place.repository.jpa.PlaceJpaRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -23,20 +28,48 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
 
   private final PlaceMemoryJpaRepository placeMemoryJpaRepository;
 
+  private final PlaceJpaRepository places;
+  private final MapPlaceLinkRepository links;
+
+  @Override
+  @org.springframework.transaction.annotation.Transactional
+  public void link(Long marriedId, Long sourceId, MapPlaceLink.Destination destination) {
+    if (sourceId >= 0) throw new VvueException(ErrorCode.BAD_REQUEST);
+    places.lockRecordedPlace(sourceId,marriedId).orElseThrow(() -> new VvueException(ErrorCode.PLACE_NOT_FOUND));
+    var existing = links.findByMarriedIdAndSourceId(marriedId,sourceId);
+    if (existing.isPresent()) {
+      if (!existing.get().getKakaoId().equals(destination.kakaoId()))
+        throw new VvueException(ErrorCode.BAD_REQUEST);
+      return;
+    }
+    links.save(new MapPlaceLink(marriedId,sourceId,destination));
+  }
+
   @Override
   @org.springframework.transaction.annotation.Transactional(readOnly = true)
   public List<PlaceMemoryToMapDto> getMemoriablePlaceByMarriedId(Long marriedId, Long viewer,
       MemoryPlaceFindDto findCondition) {
     List<PlaceMemory> placeMemories = placeMemoryJpaRepository.findAllByMarriedId(marriedId);
 
+    Map<Long, Long> destinations = new java.util.HashMap<>();
+    Map<Long, PlaceResDto> displayPlaces = new java.util.HashMap<>();
+    for (var link : links.findByMarriedIdOrderById(marriedId)) {
+      destinations.put(link.getSourceId(),link.getKakaoId());
+      displayPlaces.putIfAbsent(link.getKakaoId(),link.mapPlace());
+    }
+    for (var row : placeMemories) {
+      var place = row.getPlace();
+      if (!destinations.containsKey(place.getId()))
+        displayPlaces.put(place.getId(),PlaceResDto.from(place));
+    }
     Map<Long, List<PlaceMemory>> groupedByPlaceId = placeMemories.stream()
-        .collect(Collectors.groupingBy(pm -> pm.getPlace().getId()));
+        .collect(Collectors.groupingBy(pm -> destinations.getOrDefault(pm.getPlace().getId(),pm.getPlace().getId())));
     List<PlaceMemoryToMapDto> placeMemoryToMapDtos = groupedByPlaceId.entrySet().stream()
         .map(entry -> {
           Long placeId = entry.getKey();
           List<PlaceMemory> placeMemoryList = entry.getValue();
           // 3. 각 장소에 대한 PlaceResDto 생성 (모든 PlaceMemory의 장소 정보를 바탕으로 하나의 DTO 생성)
-          PlaceResDto placeResDto = PlaceResDto.from(placeMemoryList.get(0).getPlace());
+          PlaceResDto placeResDto = displayPlaces.get(placeId);
           Map<Long, List<PlaceMemory>> groupedByScheduleId = placeMemoryList.stream()
               .collect(Collectors.groupingBy(pm -> pm.getScheduleMemory().getId()));
           List<MemoryAtPlaceDto> memoryAtPlaceDtos = groupedByScheduleId.entrySet().stream()

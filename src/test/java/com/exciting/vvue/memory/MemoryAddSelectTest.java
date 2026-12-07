@@ -270,6 +270,36 @@ public class MemoryAddSelectTest {
   }
 
   @Test
+  void linkingANamedPlaceKeepsOriginalMemoriesAndGroupsBothDatesForThisCouple() throws Exception {
+    var named = PlaceReqDto.builder().place_name("동네 카페").build();
+    var old = prepareReqMemory(1L, 0, 0);
+    old.getPlaceMemories().get(0).setPlace(named);
+    addMemoryTest(1L, old);
+    addMemoryTest(2L, prepareReqMemory(2L, 0, 1));
+    var original = getMemoryTest(1L, 1L);
+    var source = original.getPlaceMemories().getFirst().getPlace().getId();
+    var target = places.getFirst();
+    var dest = objectMapper.writeValueAsBytes(Map.of("kakaoId", target.getId(),"name",target.getPlace_name(),
+        "longitude",target.getX(),"latitude",target.getY()));
+    var url = "/memory-place/" + source + "/link";
+    jdbcTemplate.update("insert into user (id,nickname,provider,provider_id) values (3,'c','test-realm','c'),(4,'d','test-realm','d')");
+    jdbcTemplate.update("insert into married (first_id,second_id) values (3,4)");
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+        .header("Authorization",sendLoginRequest(3L).getAccessToken()).contentType("application/json").content(dest))
+        .andExpect(status().isNotFound());
+    for (long viewer : List.of(1L,2L)) {
+      var token = authed.get(viewer).getAccessToken();
+      mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+          .header("Authorization",token).contentType("application/json").content(dest)).andExpect(status().isOk());
+      mockMvc.perform(get("/memory-place").header("Authorization",token)).andExpect(status().isOk())
+          .andExpect(jsonPath("$.placeMemories.length()").value(1))
+          .andExpect(jsonPath("$.placeMemories[0].place.id").value(target.getId()))
+          .andExpect(jsonPath("$.placeMemories[0].memoryAtPlaceDtos.length()").value(2));
+    }
+    assertThat(getMemoryTest(1L,1L)).usingRecursiveComparison().isEqualTo(original);
+  }
+
+  @Test
   void 두사람이_재방문한_장소의_사진과_후기는_방문일별로_묶인다() throws Exception {
     // Insert the newer visit first to distinguish calendar order from insertion order.
     for (int visit = 0; visit < 2; visit++) {
