@@ -46,6 +46,13 @@ public class MemoryPlaceController implements MemoryPlaceApi {
     memoryPlaceService.unlink(married.getId(), sourceId, previousKakaoId);
   }
 
+  @PutMapping("/{sourceId}/visits")
+  @RequireMarried
+  public void changeVisits(@AuthenticatedMarried Married married, @PathVariable Long sourceId,
+      @Valid @RequestBody com.exciting.vvue.memory.dto.VisitLinkChange change) {
+    memoryPlaceService.changeVisits(married.getId(), AuthContext.getUserId(), sourceId, change);
+  }
+
   @GetMapping
   @Override
   public PlaceMemoryMapResDto searchMemoryPlace(

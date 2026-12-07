@@ -270,6 +270,44 @@ public class MemoryAddSelectTest {
   }
 
   @Test
+  void changeOneVisitThenAllWithoutOverwritingStaleSelections() throws Exception {
+    var named = PlaceReqDto.builder().place_name("우리 카페").build();
+    for (int i = 0; i < 2; i++) {
+      var request = prepareReqMemory(i+1L, 0, i);
+      request.getPlaceMemories().getFirst().setPlace(named);
+      addMemoryTest(1L,request);
+    }
+    var original = getMemoryTest(1L,1L);
+    var source = original.getPlaceMemories().getFirst().getPlace().getId();
+    var url = "/memory-place/" + source;
+    var token = authed.get(1L).getAccessToken();
+    var a = Map.of("kakaoId",51,"name","성수","longitude",127,"latitude",37);
+    var b = Map.of("kakaoId",52,"name","안국","longitude",127,"latitude",37);
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url+"/link")
+        .header("Authorization",token).contentType("application/json").content(objectMapper.writeValueAsBytes(a)))
+        .andExpect(status().isOk());
+    var first = Map.of("memoryId",1,"placeId",51);
+    var second = Map.of("memoryId",2,"placeId",51);
+    var change = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url+"/visits")
+        .header("Authorization",token).contentType("application/json");
+    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ONE","visits",List.of(first),"destination",b))))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/memory-place").header("Authorization",token))
+        .andExpect(jsonPath("$.placeMemories.length()").value(2))
+        .andExpect(jsonPath("$.placeMemories[0].linkedSources[0].visits.length()").value(2));
+    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ALL","visits",List.of(first,second),"destination",a))))
+        .andExpect(status().isConflict());
+    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ALL","visits",
+        List.of(Map.of("memoryId",1,"placeId",52),second),"destination",b)))).andExpect(status().isOk());
+    mockMvc.perform(get("/memory-place").header("Authorization",token))
+        .andExpect(jsonPath("$.placeMemories.length()").value(1))
+        .andExpect(jsonPath("$.placeMemories[0].place.id").value("52"));
+    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ONE","visits",List.of(Map.of("memoryId",1,"placeId",52))))))
+        .andExpect(status().isOk());
+    assertThat(getMemoryTest(1L,1L)).usingRecursiveComparison().isEqualTo(original);
+  }
+
+  @Test
   void linkingANamedPlaceKeepsOriginalMemoriesAndGroupsBothDatesForThisCouple() throws Exception {
     var named = PlaceReqDto.builder().place_name("동네 카페").build();
     var old = prepareReqMemory(1L, 0, 0);

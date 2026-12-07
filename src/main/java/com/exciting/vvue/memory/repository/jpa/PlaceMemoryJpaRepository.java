@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface PlaceMemoryJpaRepository extends JpaRepository<PlaceMemory, Long> {
 
+  List<PlaceMemory> findByScheduleMemoryMarriedIdAndPlaceId(Long marriedId, Long sourceId);
+
   @Modifying
   @Query("""
       update PlaceMemory m set m.comment = :comment

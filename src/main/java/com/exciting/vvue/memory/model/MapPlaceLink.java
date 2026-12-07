@@ -22,10 +22,16 @@ public class MapPlaceLink {
   @Column(nullable=false,precision=20,scale=17) private BigDecimal longitude;
   @Column(nullable=false,precision=20,scale=17) private BigDecimal latitude;
 
-  public record Destination(@NotNull @Positive Long kakaoId, @NotBlank @Size(max=150) String name,
-      @Size(max=500) String address,
-      @NotNull @DecimalMin("-180") @DecimalMax("180") @Digits(integer=3,fraction=17) BigDecimal longitude,
-      @NotNull @DecimalMin("-90") @DecimalMax("90") @Digits(integer=3,fraction=17) BigDecimal latitude) {}
+  @Embeddable
+  public record Destination(@NotNull @Positive Long kakaoId, @NotBlank @Size(max=150) @Column(length=150) String name,
+      @Size(max=500) @Column(length=500) String address,
+      @NotNull @DecimalMin("-180") @DecimalMax("180") @Digits(integer=3,fraction=17) @Column(precision=20,scale=17) BigDecimal longitude,
+      @NotNull @DecimalMin("-90") @DecimalMax("90") @Digits(integer=3,fraction=17) @Column(precision=20,scale=17) BigDecimal latitude) {
+    public PlaceResDto mapPlace() {
+      return PlaceResDto.builder().id(kakaoId.toString()).placeName(name.strip()).addressName(address)
+          .x(longitude.toPlainString()).y(latitude.toPlainString()).build();
+    }
+  }
 
   public MapPlaceLink(Long marriedId,Long sourceId,Destination target) {
     this.marriedId=marriedId;

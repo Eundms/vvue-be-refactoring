@@ -14,7 +14,11 @@ import com.exciting.vvue.memory.model.MapPlaceLink;
 import com.exciting.vvue.memory.repository.jpa.MapPlaceLinkRepository;
 import com.exciting.vvue.place.repository.jpa.PlaceJpaRepository;
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import com.exciting.vvue.memory.model.VisitPlaceLink;
+import com.exciting.vvue.memory.dto.VisitLinkChange;
+import com.exciting.vvue.memory.repository.jpa.VisitPlaceLinkRepository;
+import com.exciting.vvue.memory.dto.res.PlaceMemoryToMapDto.Visit;
+import java.util.HashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +34,41 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
 
   private final PlaceJpaRepository places;
   private final MapPlaceLinkRepository links;
+
+  private final VisitPlaceLinkRepository visitLinks;
+  private record VisitKey(Long memoryId, Long sourceId) {}
+
+  @Override
+  @org.springframework.transaction.annotation.Transactional
+  public void changeVisits(Long marriedId, Long viewer, Long sourceId, VisitLinkChange change) {
+    var defaultId = lockedLink(marriedId, sourceId).map(MapPlaceLink::getKakaoId).orElse(sourceId);
+    var existing = visitLinks.findByMemoryMarriedIdAndSourceId(marriedId,sourceId).stream()
+        .collect(Collectors.toMap(link -> link.getMemory().getId(), link -> link));
+    var visits = placeMemoryJpaRepository.findByScheduleMemoryMarriedIdAndPlaceId(marriedId,sourceId).stream()
+        .map(PlaceMemory::getScheduleMemory).filter(memory -> !memory.lockedFor(viewer))
+        .collect(Collectors.toMap(memory -> memory.getId(), memory -> memory, (a,b) -> a));
+    var selected = change.visits().stream().map(VisitLinkChange.Expected::memoryId).collect(Collectors.toSet());
+    if (selected.size() != change.visits().size()
+        || (change.scope() == VisitLinkChange.Scope.ONE && selected.size() != 1))
+      throw new VvueException(ErrorCode.BAD_REQUEST);
+    if (change.scope() == VisitLinkChange.Scope.ALL && !visits.keySet().equals(selected))
+      throw new VvueException(ErrorCode.PLACE_LINK_CHANGED);
+    for (var input : change.visits()) {
+      var memory = visits.get(input.memoryId());
+      if (memory == null) throw new VvueException(ErrorCode.PLACE_NOT_FOUND);
+      var link = existing.get(input.memoryId());
+      Long current = link == null ? defaultId : link.getDestination() == null ? sourceId : link.getDestination().kakaoId();
+      if (!current.equals(input.placeId())) throw new VvueException(ErrorCode.PLACE_LINK_CHANGED);
+      Long target = change.destination() == null ? sourceId : change.destination().kakaoId();
+      if (target.equals(defaultId)) {
+        if (link != null) visitLinks.delete(link);
+      } else {
+        if (link == null) link = new VisitPlaceLink(memory, sourceId);
+        link.pointTo(change.destination());
+        visitLinks.save(link);
+      }
+    }
+  }
 
   @Override
   @org.springframework.transaction.annotation.Transactional
@@ -73,13 +112,25 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
       destinations.put(link.getSourceId(),link.getKakaoId());
       displayPlaces.putIfAbsent(link.getKakaoId(),link.mapPlace());
     }
+    Map<VisitKey, Long> overrides = new HashMap<>();
+    for (var link : visitLinks.findByMemoryMarriedId(marriedId)) {
+      var dest = link.getDestination();
+      overrides.put(new VisitKey(link.getMemory().getId(),link.getSourceId()),dest == null ? link.getSourceId() : dest.kakaoId());
+      if (dest != null) displayPlaces.putIfAbsent(dest.kakaoId(),dest.mapPlace());
+    }
+    Map<Long, List<PlaceMemory>> groupedByPlaceId = new HashMap<>();
+    Map<Long, Map<Long, Visit>> visitsBySource = new HashMap<>();
     for (var row : placeMemories) {
       var place = row.getPlace();
-      if (!destinations.containsKey(place.getId()))
-        displayPlaces.put(place.getId(),PlaceResDto.from(place));
+      var source = place.getId();
+      var memory = row.getScheduleMemory();
+      var effective = overrides.getOrDefault(new VisitKey(memory.getId(),source),destinations.getOrDefault(source,source));
+      if (source.equals(effective)) displayPlaces.put(source,PlaceResDto.from(place));
+      groupedByPlaceId.computeIfAbsent(effective,id -> new java.util.ArrayList<>()).add(row);
+      if (source < 0 && !memory.lockedFor(viewer))
+        visitsBySource.computeIfAbsent(source,id -> new HashMap<>()).put(memory.getId(),
+            new Visit(memory.getId(),memory.getScheduleDate(),memory.getScheduleName(),effective.toString()));
     }
-    Map<Long, List<PlaceMemory>> groupedByPlaceId = placeMemories.stream()
-        .collect(Collectors.groupingBy(pm -> destinations.getOrDefault(pm.getPlace().getId(),pm.getPlace().getId())));
     List<PlaceMemoryToMapDto> placeMemoryToMapDtos = groupedByPlaceId.entrySet().stream()
         .map(entry -> {
           Long placeId = entry.getKey();
@@ -116,8 +167,10 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
                   .thenComparing(MemoryAtPlaceDto::getMemoryId).reversed())
               .toList();
           var sources = placeMemoryList.stream().filter(row -> !row.getScheduleMemory().lockedFor(viewer))
-              .map(PlaceMemory::getPlace).filter(place -> destinations.containsKey(place.getId()))
-              .map(place -> new PlaceMemoryToMapDto.Source(place.getId().toString(), place.getPlaceName()))
+              .map(PlaceMemory::getPlace).filter(place -> place.getId() < 0).distinct()
+              .map(place -> new PlaceMemoryToMapDto.Source(place.getId().toString(), place.getPlaceName(),
+                  visitsBySource.get(place.getId()).values().stream().sorted(Comparator.comparing(Visit::date)
+                      .thenComparing(Visit::memoryId).reversed()).toList()))
               .distinct().sorted(Comparator.comparing(PlaceMemoryToMapDto.Source::placeName)
                   .thenComparing(PlaceMemoryToMapDto.Source::id)).toList();
           return new PlaceMemoryToMapDto(sources, placeResDto, memoryAtPlaceDtos);
