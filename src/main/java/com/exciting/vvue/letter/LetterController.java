@@ -3,7 +3,9 @@ package com.exciting.vvue.letter;
 import com.exciting.vvue.common.annotation.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequiredArgsConstructor
@@ -13,6 +15,11 @@ public class LetterController {
   @ModelAttribute
   void privateResponse(HttpServletResponse response) {
     response.setHeader("Cache-Control", "private, no-store");
+  }
+
+  @ExceptionHandler(ResponseStatusException.class)
+  ResponseEntity<Void> rejectLetterRequest(ResponseStatusException error) {
+    return ResponseEntity.status(error.getStatusCode()).build();
   }
 
   @GetMapping("/event-banner")
