@@ -12,6 +12,10 @@
 - 회원 가입에서 정보 입력까지의 로직 변경
 - 전체적으로 불필요한/비효율적인 조회 개선
 
+## 백엔드 기능 설계
+
+- [시즌 이벤트와 예약 개봉 편지](docs/seasonal-events.md) — 캠페인·회차·편지 모델, 공개 시각, 접근 권한과 검증 사례
+
 ## API Docs (Swagger)
 
 `/back/api/swagger-ui/index.html`
