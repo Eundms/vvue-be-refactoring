@@ -162,6 +162,8 @@ public class ScheduleServiceImpl implements ScheduleService {
       return schedule.getScheduleDate();
     }
     memoryService.deleteForSchedule(scheduleId, marriedId);
+    schedule.getOccurrences().values().forEach(com.exciting.vvue.schedule.model.ScheduleOccurrence::detachFromSeries);
+    schedule.getOccurrences().clear();
     scheduleRepository.delete(schedule);
     return schedule.getScheduleDate();
   }

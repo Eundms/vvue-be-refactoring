@@ -48,6 +48,11 @@ public class ScheduleOccurrence {
 
   void moveTo(LocalDate date) { visitDate = date; }
 
+  public void detachFromSeries() {
+    series = null;
+    cancel();
+  }
+
   public void cancel() { status = Status.CANCELLED; }
 
 
