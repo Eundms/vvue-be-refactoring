@@ -17,17 +17,19 @@ public interface ScheduleMemoryJpaRepository extends JpaRepository<ScheduleMemor
   ScheduleMemory findByScheduleIdAndMarriedIdAndDate(Long scheduleId, Long userMarriedId,
       LocalDate day);
 
-  @Query("SELECT sm FROM ScheduleMemory sm " +
-      "WHERE sm.married.id = :marriedId " +
-      "AND sm.id > :firstScheduleMemoryId " +
-      "ORDER BY sm.id ASC")
-  List<ScheduleMemory> findByMarriedIdWithCursor(Long marriedId, Long firstScheduleMemoryId,
+  @Query("select sm.occurrence.visitDate from ScheduleMemory sm where sm.id=:cursorId and sm.married.id=:marriedId")
+  LocalDate findCursorDate(Long marriedId, Long cursorId);
+
+  @Query("""
+      select sm from ScheduleMemory sm
+      where sm.married.id = :marriedId and (:cursorId <= 0 or
+        sm.occurrence.visitDate < :cursorDate or
+        (sm.occurrence.visitDate = :cursorDate and sm.id < :cursorId))
+      order by sm.occurrence.visitDate desc, sm.id desc
+      """)
+  List<ScheduleMemory> findByMarriedIdWithCursor(Long marriedId, Long cursorId, LocalDate cursorDate,
       Pageable pageable);
 
   @Query(value = "select sm from ScheduleMemory sm where sm.married.id=:marriedId")
   List<ScheduleMemory> findAllByMarriedId(Long marriedId);
-
-  @Query("SELECT COUNT(sm) FROM ScheduleMemory sm WHERE sm.married.id = :marriedId AND sm.id > :id")
-  Long countByMarriedIdAndIdGreaterThan(@Param("marriedId") Long marriedId,
-      @Param("id") Long lastCursorId);
 }

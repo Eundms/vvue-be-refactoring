@@ -232,12 +232,12 @@ public class MemoryServiceImpl implements MemoryService {
   }
 
   @Override
-  public MemoryAlbumResDto getAllThumbnail(Married married, Long viewer, Long nextCursor,
+  public MemoryAlbumResDto getAllThumbnail(Married married, Long viewer, Long nextCursor, java.time.LocalDate cursorDate,
       int size) {
     List<ScheduleMemory> scheduleMemories = scheduleMemoryRepository.findByMarriedIdWithCursor(
-        married.getId(), nextCursor, size);
+        married.getId(), nextCursor, cursorDate, size + 1);
 
-    List<MemoryAlbumDataDto> res = scheduleMemories.stream()
+    List<MemoryAlbumDataDto> res = scheduleMemories.stream().limit(size)
         .map(x -> {
           if (x.lockedFor(viewer)) return new MemoryAlbumDataDto(x.getId(), "", x.getScheduleName(),
               x.getScheduleDate(), "", x.letterSender(), x.getPreviewPalette());
@@ -261,11 +261,8 @@ public class MemoryServiceImpl implements MemoryService {
       return MemoryAlbumResDto.builder().hasNext(false).build();
     }
 
-    Long lastCursorId = scheduleMemories.get(scheduleMemories.size() - 1).getId();
-
-    boolean hasNext =
-        scheduleMemoryRepository.countByMarriedIdAndIdGreaterThan(married.getId(), lastCursorId)
-            > 0;
+    Long lastCursorId = res.getLast().getScheduleMemoryId();
+    boolean hasNext = scheduleMemories.size() > size;
 
     return MemoryAlbumResDto.builder()
         .allMemories(res)

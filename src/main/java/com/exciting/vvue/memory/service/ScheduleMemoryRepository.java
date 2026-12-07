@@ -10,7 +10,7 @@ public interface ScheduleMemoryRepository {
   ScheduleMemory findByScheduleIdAndMarriedIdAndDate(Long scheduleId, Long userMarriedId,
       LocalDate day);
 
-  List<ScheduleMemory> findByMarriedIdWithCursor(Long marriedId, Long firstScheduleMemoryId,
+  List<ScheduleMemory> findByMarriedIdWithCursor(Long marriedId, Long cursorId, LocalDate cursorDate,
       int size);
 
   List<ScheduleMemory> findAllByMarriedId(Long marriedId);
@@ -22,6 +22,4 @@ public interface ScheduleMemoryRepository {
   Optional<ScheduleMemory> findById(Long scheduleMemoryId);
 
   void deleteById(Long memoryId);
-
-  Long countByMarriedIdAndIdGreaterThan(Long id, Long lastCursorId);
 }

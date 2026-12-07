@@ -42,5 +42,5 @@ public interface MemoryApi {
       @ApiResponse(responseCode = "200", description = "성공"),
       @ApiResponse(responseCode = "401", description = "로그인되지 않은 사용자")
   })
-  MemoryAlbumResDto getAllMemory(Long nextCursor, int size);
+  MemoryAlbumResDto getAllMemory(Long nextCursor, @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.LocalDate cursorDate, int size);
 }

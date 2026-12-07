@@ -25,10 +25,14 @@ public class ScheduleMemoryRepositoryImpl implements ScheduleMemoryRepository {
   }
 
   @Override
-  public List<ScheduleMemory> findByMarriedIdWithCursor(Long marriedId, Long firstScheduleMemoryId,
+  public List<ScheduleMemory> findByMarriedIdWithCursor(Long marriedId, Long cursorId, LocalDate cursorDate,
       int size) {
+    if (cursorDate == null && cursorId != null && cursorId > 0) {
+      cursorDate = scheduleMemoryJpaRepository.findCursorDate(marriedId, cursorId);
+      if (cursorDate == null) return List.of();
+    }
     Pageable pageable = PageRequest.of(0, size);
-    return scheduleMemoryJpaRepository.findByMarriedIdWithCursor(marriedId, firstScheduleMemoryId,
+    return scheduleMemoryJpaRepository.findByMarriedIdWithCursor(marriedId, cursorId == null ? -1L : cursorId, cursorDate,
         pageable);
   }
 
@@ -56,10 +60,4 @@ public class ScheduleMemoryRepositoryImpl implements ScheduleMemoryRepository {
   public void deleteById(Long memoryId) {
     scheduleMemoryJpaRepository.deleteById(memoryId);
   }
-
-  @Override
-  public Long countByMarriedIdAndIdGreaterThan(Long marriedId, Long lastCursorId) {
-    return scheduleMemoryJpaRepository.countByMarriedIdAndIdGreaterThan(marriedId, lastCursorId);
-  }
-
 }

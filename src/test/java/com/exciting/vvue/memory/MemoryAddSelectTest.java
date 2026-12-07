@@ -270,6 +270,25 @@ public class MemoryAddSelectTest {
   }
 
   @Test
+  void albumOrdersByVisitDateThenNewestIdAcrossPages() throws Exception {
+    addMemoryTest(1L,prepareReqMemory(1L,0,1));
+    addMemoryTest(1L,prepareReqMemory(2L,0,0));
+    addMemoryTest(1L,prepareReqMemory(3L,0,5));
+    String token = authed.get(1L).getAccessToken();
+    mockMvc.perform(get("/memory").param("size","2").header("Authorization",token))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.allMemories[0].scheduleMemoryId").value(2))
+        .andExpect(jsonPath("$.allMemories[1].scheduleMemoryId").value(3))
+        .andExpect(jsonPath("$.lastCursorId").value(3)).andExpect(jsonPath("$.hasNext").value(true));
+    var next = get("/memory").param("size","2").param("nextCursor","3").header("Authorization",token);
+    mockMvc.perform(next).andExpect(status().isOk()).andExpect(jsonPath("$.allMemories[0].scheduleMemoryId").value(1))
+        .andExpect(jsonPath("$.hasNext").value(false));
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/memory/3").header("Authorization",token))
+        .andExpect(status().isOk());
+    mockMvc.perform(next.param("cursorDate","1990-12-08")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.allMemories[0].scheduleMemoryId").value(1));
+  }
+
+  @Test
   void changeOneVisitThenAllWithoutOverwritingStaleSelections() throws Exception {
     var named = PlaceReqDto.builder().place_name("우리 카페").build();
     for (int i = 0; i < 2; i++) {

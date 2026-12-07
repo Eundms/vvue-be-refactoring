@@ -111,9 +111,9 @@ public class MemoryController implements MemoryApi {
 
   @GetMapping
   @Override
-  public MemoryAlbumResDto getAllMemory(Long nextCursor, @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size) {
+  public MemoryAlbumResDto getAllMemory(Long nextCursor, @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.LocalDate cursorDate, @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size) {
     Long userId = AuthContext.getUserId();
     Married married = marriedService.getMarriedByUserIdWithDetails(userId);
-    return memoryService.getAllThumbnail(married, userId, nextCursor, com.exciting.vvue.common.paging.PageSize.checked(size));
+    return memoryService.getAllThumbnail(married, userId, nextCursor, cursorDate, com.exciting.vvue.common.paging.PageSize.checked(size));
   }
 }
