@@ -55,7 +55,7 @@ public class ScheduleResDto {
     ScheduleResDto dto = from(schedule).setCurDate(date);
     var plan = schedule.getOccurrences().get(date);
     dto.occurrenceId = plan == null ? null : plan.getId();
-    if (plan != null && plan.getStops() != null) {
+    if (schedule.getRepeatCycle() != RepeatCycle.NONREPEAT && plan != null && plan.getStops() != null) {
       dto.plannedStops = plan.getStops();
       dto.plannedPlaces = dto.plannedStops.stream().map(PlannedStop::name).toList();
     }
