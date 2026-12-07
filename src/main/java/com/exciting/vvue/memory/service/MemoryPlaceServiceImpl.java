@@ -33,16 +33,32 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
 
   @Override
   @org.springframework.transaction.annotation.Transactional
-  public void link(Long marriedId, Long sourceId, MapPlaceLink.Destination destination) {
-    if (sourceId >= 0) throw new VvueException(ErrorCode.BAD_REQUEST);
-    places.lockRecordedPlace(sourceId,marriedId).orElseThrow(() -> new VvueException(ErrorCode.PLACE_NOT_FOUND));
-    var existing = links.findByMarriedIdAndSourceId(marriedId,sourceId);
-    if (existing.isPresent()) {
-      if (!existing.get().getKakaoId().equals(destination.kakaoId()))
-        throw new VvueException(ErrorCode.BAD_REQUEST);
-      return;
+  public void link(Long marriedId, Long sourceId, MapPlaceLink.Destination destination, Long previousKakaoId) {
+    var existing = lockedLink(marriedId, sourceId);
+    if (previousKakaoId != null) {
+      var link = existing.filter(row -> row.getKakaoId().equals(previousKakaoId))
+          .orElseThrow(() -> new VvueException(ErrorCode.PLACE_LINK_CHANGED));
+      link.changeDestination(destination);
+    } else if (existing.isEmpty()) {
+      links.save(new MapPlaceLink(marriedId, sourceId, destination));
+    } else if (!existing.get().getKakaoId().equals(destination.kakaoId())) {
+      throw new VvueException(ErrorCode.PLACE_LINK_CHANGED);
     }
-    links.save(new MapPlaceLink(marriedId,sourceId,destination));
+  }
+
+  @Override
+  @org.springframework.transaction.annotation.Transactional
+  public void unlink(Long marriedId, Long sourceId, Long previousKakaoId) {
+    lockedLink(marriedId, sourceId).ifPresent(link -> {
+      if (!link.getKakaoId().equals(previousKakaoId)) throw new VvueException(ErrorCode.PLACE_LINK_CHANGED);
+      links.delete(link);
+    });
+  }
+
+  private java.util.Optional<MapPlaceLink> lockedLink(Long marriedId, Long sourceId) {
+    if (sourceId >= 0) throw new VvueException(ErrorCode.BAD_REQUEST);
+    places.lockRecordedPlace(sourceId, marriedId).orElseThrow(() -> new VvueException(ErrorCode.PLACE_NOT_FOUND));
+    return links.findByMarriedIdAndSourceId(marriedId, sourceId);
   }
 
   @Override
@@ -99,7 +115,12 @@ public class MemoryPlaceServiceImpl implements MemoryPlaceService {
               .sorted(Comparator.comparing(MemoryAtPlaceDto::getScheduleDate)
                   .thenComparing(MemoryAtPlaceDto::getMemoryId).reversed())
               .toList();
-          return new PlaceMemoryToMapDto(placeResDto, memoryAtPlaceDtos);
+          var sources = placeMemoryList.stream().filter(row -> !row.getScheduleMemory().lockedFor(viewer))
+              .map(PlaceMemory::getPlace).filter(place -> destinations.containsKey(place.getId()))
+              .map(place -> new PlaceMemoryToMapDto.Source(place.getId().toString(), place.getPlaceName()))
+              .distinct().sorted(Comparator.comparing(PlaceMemoryToMapDto.Source::placeName)
+                  .thenComparing(PlaceMemoryToMapDto.Source::id)).toList();
+          return new PlaceMemoryToMapDto(sources, placeResDto, memoryAtPlaceDtos);
         }).collect(Collectors.toCollection(java.util.ArrayList::new));
 
     if (findCondition != null && findCondition.getX() != null && findCondition.getY() != null) {

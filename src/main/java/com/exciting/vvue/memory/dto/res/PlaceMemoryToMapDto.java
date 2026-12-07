@@ -11,6 +11,8 @@ import lombok.NoArgsConstructor;
 @Getter
 public class PlaceMemoryToMapDto {
 
+  public record Source(String id, String placeName) {}
+  private List<Source> linkedSources;
   private PlaceResDto place; // 장소 정보
   List<MemoryAtPlaceDto> memoryAtPlaceDtos;
 

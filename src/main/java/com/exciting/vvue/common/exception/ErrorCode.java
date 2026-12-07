@@ -32,6 +32,7 @@ public enum ErrorCode {
     USER_MEMORY_ALREADY_EXISTS(HttpStatus.BAD_REQUEST, "MEMORY_002", "error.memory.002"),
 
     // 장소 관련
+    PLACE_LINK_CHANGED(HttpStatus.CONFLICT, "PLACE_LINK_CHANGED", "error.place.link.changed"),
     PLACE_NOT_FOUND(HttpStatus.NOT_FOUND, "PLACE_001", "error.place.001"),
     PLACE_REQUIRED(HttpStatus.BAD_REQUEST, "PLACE_002", "error.place.002"),
     FAVORITE_PLACE_NOT_FOUND(HttpStatus.NOT_FOUND, "PLACE_003", "error.place.003"),

@@ -296,6 +296,18 @@ public class MemoryAddSelectTest {
           .andExpect(jsonPath("$.placeMemories[0].place.id").value(target.getId()))
           .andExpect(jsonPath("$.placeMemories[0].memoryAtPlaceDtos.length()").value(2));
     }
+    var token = authed.get(1L).getAccessToken();
+    var replacement = objectMapper.readTree(dest).deepCopy();
+    ((com.fasterxml.jackson.databind.node.ObjectNode) replacement).put("kakaoId", 98765);
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+        .param("previousKakaoId", target.getId().toString()).header("Authorization", token)
+        .contentType("application/json").content(objectMapper.writeValueAsBytes(replacement))).andExpect(status().isOk());
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url)
+        .param("previousKakaoId", target.getId().toString()).header("Authorization", token)).andExpect(status().isConflict());
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url)
+        .param("previousKakaoId", "98765").header("Authorization", sendLoginRequest(3L).getAccessToken())).andExpect(status().isNotFound());
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url)
+        .param("previousKakaoId", "98765").header("Authorization", token)).andExpect(status().isOk());
     assertThat(getMemoryTest(1L,1L)).usingRecursiveComparison().isEqualTo(original);
   }
 

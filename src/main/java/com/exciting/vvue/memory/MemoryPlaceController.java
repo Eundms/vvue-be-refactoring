@@ -34,8 +34,16 @@ public class MemoryPlaceController implements MemoryPlaceApi {
   @RequireMarried
   public void link(@AuthenticatedMarried Married married,
       @PathVariable Long sourceId,
+      @RequestParam(required = false) Long previousKakaoId,
       @Valid @RequestBody Destination destination) {
-    memoryPlaceService.link(married.getId(),sourceId,destination);
+    memoryPlaceService.link(married.getId(),sourceId,destination,previousKakaoId);
+  }
+
+  @org.springframework.web.bind.annotation.DeleteMapping("/{sourceId}/link")
+  @RequireMarried
+  public void unlink(@AuthenticatedMarried Married married, @PathVariable Long sourceId,
+      @RequestParam Long previousKakaoId) {
+    memoryPlaceService.unlink(married.getId(), sourceId, previousKakaoId);
   }
 
   @GetMapping

@@ -30,6 +30,10 @@ public class MapPlaceLink {
   public MapPlaceLink(Long marriedId,Long sourceId,Destination target) {
     this.marriedId=marriedId;
     this.sourceId=sourceId;
+    changeDestination(target);
+  }
+
+  public void changeDestination(Destination target) {
     kakaoId=target.kakaoId();
     name=target.name().strip();
     address=target.address();
