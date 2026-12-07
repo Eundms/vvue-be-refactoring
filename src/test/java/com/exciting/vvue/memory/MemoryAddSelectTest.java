@@ -109,6 +109,22 @@ public class MemoryAddSelectTest {
   private com.exciting.vvue.notification.repository.jpa.VvueNotificationJpaRepository notices;
 
   @Test
+  void deletingOneTimeScheduleDetachesItsVisit() throws Exception {
+    var token = authed.get(1L).getAccessToken();
+    var result = mockMvc.perform(post("/schedules").header("Authorization", token)
+        .contentType("application/json").content("""
+            {"scheduleName":"단건 일정","scheduleDate":"2026-12-06","repeatCycle":"NONREPEAT",
+             "plannedStops":[{"name":"서울숲"}]}
+            """)).andExpect(status().is2xxSuccessful()).andReturn();
+    var id = objectMapper.readTree(result.getResponse().getContentAsByteArray()).get("scheduleId").asLong();
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/schedules/" + id)
+        .header("Authorization", token)).andExpect(status().is2xxSuccessful());
+    assertThat(jdbcTemplate.queryForObject(
+        "select count(*) from schedule_occurrence where source_schedule_id=? and series_id is null and status='CANCELLED'",
+        Long.class, id)).isOne();
+  }
+
+  @Test
   void inboxPagesStayOrderedAndScopedToTheRecipient() throws Exception {
     addMemoryTest(1L, prepareReqMemory(1L, 0, 0));
     var notice = notices.findByReceiverId(2L).getLast();
