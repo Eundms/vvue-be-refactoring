@@ -82,8 +82,15 @@ class LetterServiceTest {
     when(clock.millis()).thenReturn(opens - 1);
     assertThat(letters.detail(2, id).body()).isNull();
     assertThatThrownBy(() -> letters.open(2, id)).isInstanceOf(ResponseStatusException.class);
+    assertThatThrownBy(() -> letters.edit(2, id, "답장")).isInstanceOf(ResponseStatusException.class);
+    assertThatThrownBy(() -> letters.edit(3, id, "변경")).isInstanceOf(ResponseStatusException.class);
+    assertThat(letters.edit(1, id, "수정한 편지").body()).isEqualTo("수정한 편지");
+    assertThat(letters.detail(2, id).body()).isNull();
+    assertThat(count("vvue_notification")).isEqualTo(1);
+    assertThat(count("push_delivery")).isEqualTo(1);
     when(clock.millis()).thenReturn(opens);
-    assertThat(letters.send(1, 1, "첫눈")).isEqualTo(id);
+    assertThatThrownBy(() -> letters.edit(1, id, "늦은 수정")).isInstanceOf(ResponseStatusException.class);
+    assertThat(letters.send(1, 1, "수정한 편지")).isEqualTo(id);
     assertThatThrownBy(() -> letters.send(2, 1, "답장")).isInstanceOf(ResponseStatusException.class);
     assertThat(letters.summary(2).count()).isEqualTo(1);
     db.update("delete from married where id=1");
@@ -93,12 +100,12 @@ class LetterServiceTest {
     try (var readers = Executors.newFixedThreadPool(2)) {
       var first = readers.submit(() -> letters.open(2, id));
       var second = readers.submit(() -> letters.open(2, id));
-      assertThat(first.get(10, TimeUnit.SECONDS).body()).isEqualTo("첫눈");
-      assertThat(second.get(10, TimeUnit.SECONDS).body()).isEqualTo("첫눈");
+      assertThat(first.get(10, TimeUnit.SECONDS).body()).isEqualTo("수정한 편지");
+      assertThat(second.get(10, TimeUnit.SECONDS).body()).isEqualTo("수정한 편지");
     }
     when(clock.millis()).thenReturn(ends);
     assertThat(letters.banner(2)).isNull();
-    assertThat(letters.open(2, id).body()).isEqualTo("첫눈");
+    assertThat(letters.open(2, id).body()).isEqualTo("수정한 편지");
     assertThat(
             db.queryForObject(
                 "select first_opened_at from event_letter where id=?", Long.class, id))

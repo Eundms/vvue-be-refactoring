@@ -52,6 +52,11 @@ public class LetterController {
 
   public record Draft(String body) {}
 
+  @PutMapping("/letters/{id}")
+  public LetterService.Envelope edit(@AuthenticatedUser Long me, @PathVariable long id, @RequestBody Draft draft) {
+    return service.edit(me, id, draft.body());
+  }
+
   @PostMapping("/event-occurrences/{id}/letters")
   public long send(@AuthenticatedUser Long me, @PathVariable long id, @RequestBody Draft draft) {
     return service.send(me, id, draft.body());

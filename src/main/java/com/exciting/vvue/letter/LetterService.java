@@ -184,10 +184,28 @@ order by o.scope_id desc,o.id desc limit 1
         .orElse(null);
   }
 
-  @Transactional
-  public long send(long me, long occurrence, String text) {
+  private static void validateBody(String text) {
     if (text == null || text.isBlank() || text.length() > 2000)
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+  }
+
+  @Transactional
+  public Envelope edit(long me, long id, String text) {
+    validateBody(text);
+    long opensAt = db.query(
+        """
+        select o.opens_at from event_letter l join event_occurrence o on o.id=l.occurrence_id
+        where l.id=? and l.sender_id=? for update
+        """, (row, index) -> row.getLong(1), id, me)
+        .stream().findFirst().orElseThrow(LetterService::missing);
+    if (clock.millis() >= opensAt) throw new ResponseStatusException(HttpStatus.CONFLICT);
+    db.update("update event_letter set body=? where id=?", text, id);
+    return detail(me, id);
+  }
+
+  @Transactional
+  public long send(long me, long occurrence, String text) {
+    validateBody(text);
     // Serialize submissions for this couple, including retries and concurrent unlink.
     var pair =
         db
