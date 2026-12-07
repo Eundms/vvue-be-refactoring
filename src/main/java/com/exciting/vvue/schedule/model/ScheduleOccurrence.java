@@ -7,10 +7,8 @@ import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcType;
-import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
-import org.hibernate.type.SqlTypes;
 
 @Entity
 @Getter
@@ -33,8 +31,25 @@ public class ScheduleOccurrence {
   @JdbcType(CalendarDateJdbcType.class)
   @Column(nullable = false)
   private LocalDate visitDate;
-  @JdbcTypeCode(SqlTypes.JSON)
-  private List<PlannedStop> stops;
+  public enum StopMode { INHERIT, CUSTOM }
+  public enum Status { ACTIVE, CANCELLED }
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private StopMode stopMode = StopMode.INHERIT;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private Status status = Status.ACTIVE;
+  @ElementCollection
+  @CollectionTable(name = "occurrence_stop", joinColumns = @JoinColumn(name = "occurrence_id"))
+  @OrderColumn(name = "stop_position")
+  @org.hibernate.annotations.BatchSize(size = 50)
+  private List<PlannedStop> stops = new java.util.ArrayList<>();
+
+  void moveTo(LocalDate date) { visitDate = date; }
+
+  public void cancel() { status = Status.CANCELLED; }
+
 
   ScheduleOccurrence(Schedule series, LocalDate day) {
     this.series = series;
@@ -45,6 +60,8 @@ public class ScheduleOccurrence {
   }
 
   void setStops(List<PlannedStop> value) {
-    stops = List.copyOf(value);
+    stopMode = StopMode.CUSTOM;
+    stops.clear();
+    stops.addAll(value);
   }
 }

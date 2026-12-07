@@ -67,6 +67,13 @@ public class MemoryServiceImpl implements MemoryService {
     if (!com.exciting.vvue.schedule.model.ScheduleOccurrences.occursOn(schedule, day)) {
       throw new VvueException(ErrorCode.BAD_REQUEST);
     }
+    Long requestedVisit = memoryAddReqDto.getOccurrenceId();
+    if (requestedVisit != null) {
+      var visit = schedule.visitOn(day);
+      if (visit == null || !requestedVisit.equals(visit.getId())) {
+        throw new VvueException(ErrorCode.BAD_REQUEST);
+      }
+    }
     ScheduleMemory scheduleMemory = scheduleMemoryRepository.findByScheduleIdAndMarriedIdAndDate(
         scheduleId, userMarried.getId(), day);
     // A concurrent first writer may have already chosen immediate sharing.

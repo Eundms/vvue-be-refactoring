@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class ScheduleServiceImpl implements ScheduleService {
 
@@ -61,13 +62,17 @@ public class ScheduleServiceImpl implements ScheduleService {
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
     LocalDate next = ScheduleOccurrences.nextOnOrAfter(schedule, LocalDate.now(clock))
         .orElse(schedule.getScheduleDate());
-    return ScheduleResDto.from(schedule).setCurDate(next);
+    return schedule.getRepeatCycle() == com.exciting.vvue.schedule.model.RepeatCycle.NONREPEAT
+        ? ScheduleResDto.forVisit(schedule, next) : ScheduleResDto.from(schedule).setCurDate(next);
   }
 
   // 일정 등록
   @Override
   public Schedule addSchedule(Married married, ScheduleReqDto scheduleReqDto) {
-    return scheduleRepository.save(Schedule.from(scheduleReqDto, married));
+    Schedule schedule = scheduleRepository.save(Schedule.from(scheduleReqDto, married));
+    if (schedule.getRepeatCycle() == com.exciting.vvue.schedule.model.RepeatCycle.NONREPEAT)
+      schedule.occurrenceFor(schedule.getScheduleDate());
+    return schedule;
   }
 
   // 결혼기념일과 생일을 등록하는 메서드
@@ -150,6 +155,11 @@ public class ScheduleServiceImpl implements ScheduleService {
       var today = LocalDate.now(clock);
       schedule.endRepeat(today);
       return today;
+    }
+    if (schedule.getOccurrences().values().stream().anyMatch(v ->
+        scheduleRepository.getScheduleMemoryIdByIdAndScheduleDate(scheduleId, v.getVisitDate()) != null)) {
+      schedule.getOccurrences().values().forEach(com.exciting.vvue.schedule.model.ScheduleOccurrence::cancel);
+      return schedule.getScheduleDate();
     }
     memoryService.deleteForSchedule(scheduleId, marriedId);
     scheduleRepository.delete(schedule);

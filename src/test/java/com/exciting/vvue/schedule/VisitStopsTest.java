@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class VisitStopsTest {
   @ParameterizedTest
   @EnumSource(RepeatCycle.class)
-  void onlyRepeatingVisitsOverrideTheCurrentItinerary(RepeatCycle cycle) {
+  void stopModeSelectsTheItineraryAcrossRepeatRules(RepeatCycle cycle) {
     LocalDate date = LocalDate.of(2026, 12, 6);
     var current = List.of(new PlannedStop("식당", null, null), new PlannedStop("음악감상실", null, null));
     var previous = List.of(new PlannedStop("LP 바", null, null));
@@ -27,11 +27,15 @@ class VisitStopsTest {
     when(request.getScheduleDate()).thenReturn(date);
     when(request.getPlannedStops()).thenReturn(current);
     var schedule = Schedule.from(request, mock(Married.class));
+    schedule.occurrenceFor(date);
+    assertThat(ScheduleResDto.forVisit(schedule, date).getPlannedStops()).isEqualTo(current);
     schedule.planVisit(date, previous);
     var visit = ScheduleResDto.forVisit(schedule, date);
-    var expected = cycle == RepeatCycle.NONREPEAT ? current : previous;
+    var expected = previous;
     assertThat(visit.getPlannedStops()).isEqualTo(expected);
     assertThat(visit.getPlannedPlaces()).containsExactlyElementsOf(expected.stream().map(PlannedStop::name).toList());
-    assertThat(schedule.occurrenceFor(date).getStops()).isEqualTo(previous);
+    schedule.planVisit(date, List.of());
+    assertThat(ScheduleResDto.forVisit(schedule, date).getPlannedStops()).isEmpty();
+    assertThat(ScheduleResDto.from(schedule).getPlannedStops()).isEqualTo(current);
   }
 }

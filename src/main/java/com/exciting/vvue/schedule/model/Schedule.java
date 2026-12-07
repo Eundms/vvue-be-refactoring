@@ -4,8 +4,6 @@ import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.schedule.dto.req.ScheduleReqDto;
 import java.time.LocalDate;
 import java.util.List;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import com.exciting.vvue.common.persistence.CalendarDateJdbcType;
 import org.hibernate.annotations.JdbcType;
 import jakarta.persistence.Column;
@@ -46,16 +44,31 @@ public class Schedule {
     if (repeatThrough == null || lastDay.isBefore(repeatThrough)) repeatThrough = lastDay;
   }
 
-  @JdbcTypeCode(SqlTypes.JSON)
-  private List<String> plannedPlaces;
-  @JdbcTypeCode(SqlTypes.JSON)
-  private List<PlannedStop> plannedStops;
+  @jakarta.persistence.ElementCollection
+  @jakarta.persistence.CollectionTable(name = "schedule_stop", joinColumns = @JoinColumn(name = "schedule_id"))
+  @jakarta.persistence.OrderColumn(name = "stop_position")
+  @org.hibernate.annotations.BatchSize(size = 50)
+  private List<PlannedStop> plannedStops = new java.util.ArrayList<>();
+
+  public List<String> getPlannedPlaces() {
+    return plannedStops.stream().map(PlannedStop::name).toList();
+  }
+
+  public ScheduleOccurrence visitOn(LocalDate day) {
+    if (repeatCycle == RepeatCycle.NONREPEAT) {
+      return occurrences.values().stream().filter(v -> v.getVisitDate().equals(day)).findFirst().orElse(null);
+    }
+    return occurrences.get(day);
+  }
+
   @jakarta.persistence.OneToMany(mappedBy = "series", cascade = jakarta.persistence.CascadeType.PERSIST)
   @jakarta.persistence.MapKey(name = "originalDate")
   @ToString.Exclude
   private java.util.Map<LocalDate, ScheduleOccurrence> occurrences = new java.util.HashMap<>();
 
   public ScheduleOccurrence occurrenceFor(LocalDate day) {
+    var current = visitOn(day);
+    if (current != null) return current;
     return occurrences.computeIfAbsent(day, key -> new ScheduleOccurrence(this, key));
   }
 
@@ -106,11 +119,11 @@ public class Schedule {
 
   private void updatePlannedPlaces(ScheduleReqDto request) {
     if (request.getPlannedStops() != null) {
-      plannedStops = List.copyOf(request.getPlannedStops());
-      plannedPlaces = plannedStops.stream().map(PlannedStop::name).toList();
-    } else if (request.getPlannedPlaces() != null) {
-      if (!request.getPlannedPlaces().equals(plannedPlaces)) plannedStops = null;
-      this.plannedPlaces = request.getPlannedPlaces().stream().map(String::strip).toList();
+      plannedStops.clear();
+      plannedStops.addAll(request.getPlannedStops());
+    } else if (request.getPlannedPlaces() != null && !request.getPlannedPlaces().equals(getPlannedPlaces())) {
+      plannedStops.clear();
+      request.getPlannedPlaces().forEach(name -> plannedStops.add(new PlannedStop(name, null, null)));
     }
   }
 
@@ -119,6 +132,10 @@ public class Schedule {
   }
 
   public void updateSchedule(ScheduleReqDto scheduleReqDto) {
+    if (repeatCycle == RepeatCycle.NONREPEAT && scheduleReqDto.getRepeatCycle() == RepeatCycle.NONREPEAT) {
+      var visit = visitOn(scheduleDate);
+      if (visit != null) visit.moveTo(scheduleReqDto.getScheduleDate());
+    }
     updatePlannedPlaces(scheduleReqDto);
     this.scheduleDate = scheduleReqDto.getScheduleDate();
     this.scheduleName = scheduleReqDto.getScheduleName();

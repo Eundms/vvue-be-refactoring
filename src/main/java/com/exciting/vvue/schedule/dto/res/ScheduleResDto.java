@@ -47,15 +47,15 @@ public class ScheduleResDto {
         .dateType(schedule.getDateType())
         .build();
     dto.plannedPlaces = schedule.getPlannedPlaces() == null ? java.util.List.of() : schedule.getPlannedPlaces();
-    dto.plannedStops = schedule.getPlannedStops();
+    dto.plannedStops = java.util.List.copyOf(schedule.getPlannedStops());
     return dto;
   }
 
   public static ScheduleResDto forVisit(Schedule schedule, LocalDate date) {
     ScheduleResDto dto = from(schedule).setCurDate(date);
-    var plan = schedule.getOccurrences().get(date);
+    var plan = schedule.visitOn(date);
     dto.occurrenceId = plan == null ? null : plan.getId();
-    if (schedule.getRepeatCycle() != RepeatCycle.NONREPEAT && plan != null && plan.getStops() != null) {
+    if (plan != null && plan.getStopMode() == com.exciting.vvue.schedule.model.ScheduleOccurrence.StopMode.CUSTOM) {
       dto.plannedStops = plan.getStops();
       dto.plannedPlaces = dto.plannedStops.stream().map(PlannedStop::name).toList();
     }

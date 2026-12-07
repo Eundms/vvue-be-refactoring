@@ -40,7 +40,7 @@ public interface ScheduleJpaRepository extends JpaRepository<Schedule, Long> {
   @Query("""
       select new com.exciting.vvue.schedule.dto.res.ArchivedVisit(m.id, m.scheduleName, m.occurrence.visitDate)
       from ScheduleMemory m where m.married.id = :marriedId and m.occurrence.visitDate between :start and :end
-      and m.occurrence.series is null
+      and (m.occurrence.series is null or m.occurrence.status = 'CANCELLED')
       order by m.occurrence.visitDate, m.id
       """)
   List<ArchivedVisit> findArchivedVisits(Long marriedId, LocalDate start, LocalDate end);

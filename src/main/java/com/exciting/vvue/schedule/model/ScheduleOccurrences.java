@@ -8,6 +8,10 @@ public final class ScheduleOccurrences {
   private ScheduleOccurrences() {}
 
   public static Optional<LocalDate> nextOnOrAfter(Schedule schedule, LocalDate date) {
+    if (schedule.getRepeatCycle() == RepeatCycle.NONREPEAT) {
+      var visit = schedule.visitOn(schedule.getScheduleDate());
+      if (visit != null && visit.getStatus() == ScheduleOccurrence.Status.CANCELLED) return Optional.empty();
+    }
     return nextByRule(schedule, date)
         .filter(next -> schedule.getRepeatThrough() == null || !next.isAfter(schedule.getRepeatThrough()));
   }
