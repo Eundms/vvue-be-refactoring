@@ -1,6 +1,7 @@
 package com.exciting.vvue.memory.dto.req;
 
 import java.util.List;
+import com.exciting.vvue.memory.model.DayMood;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.NotNull;
@@ -41,10 +42,11 @@ public class MemoryAddReqDto {
   private boolean together;
   @jakarta.validation.constraints.Pattern(regexp = "[0-9a-f]{24}")
   private String previewPalette;
+  private DayMood mood;
 
   public MemoryAddReqDto(Long scheduleId, String scheduleName, String scheduleDate, String comment,
       Long pictureId, List<PlaceMemoryReqDto> places) {
-    this(scheduleId, scheduleName, scheduleDate, comment, pictureId, places, null, false, null);
+    this(scheduleId, scheduleName, scheduleDate, comment, pictureId, places, null, false, null, null);
   }
 
 }

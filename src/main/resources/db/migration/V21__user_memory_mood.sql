@@ -1,0 +1,1 @@
+ALTER TABLE usermemory ADD COLUMN mood VARCHAR(12) NULL;

@@ -23,17 +23,19 @@ public class MemoryEditor {
   private final PictureRepository pictures;
 
   @Transactional
-  public void reply(long id, long viewer, String comment) {
+  public void reply(long id, long viewer, String comment, DayMood mood) {
     var visit = em.find(ScheduleMemory.class, id, LockModeType.PESSIMISTIC_WRITE);
     if (visit == null || !visit.getMarried().isMarried(viewer) || visit.getLetterAuthorId() == null)
       throw missing();
     if (!visit.lockedFor(viewer)) return;
-    em.persist(UserMemory.with(comment.strip(), null, visit,
-        em.getReference(com.exciting.vvue.user.model.User.class, viewer)));
+    var reply = UserMemory.with(comment.strip(), null, visit,
+        em.getReference(com.exciting.vvue.user.model.User.class, viewer));
+    reply.changeMood(mood);
+    em.persist(reply);
   }
 
   public record Edit(@NotNull @Size(max=255) String comment, @Positive Long pictureId,
-                     @NotNull List<@NotNull @Valid Stop> placeMemories) {}
+                     @NotNull List<@NotNull @Valid Stop> placeMemories, DayMood mood) {}
   public record Stop(Long entryId, @NotNull @Valid PlaceReqDto place, @NotNull @Min(-1) @Max(5) Float rating,
                      @NotNull @Size(max=255) String comment,
                      @NotNull @Size(max=5) List<@NotNull @Positive Long> pictureIds) {}
@@ -46,7 +48,9 @@ public class MemoryEditor {
         .findFirst().orElseThrow(MemoryEditor::missing);
     var stops = edit.placeMemories().stream()
         .filter(row -> MemoryContent.hasPlaceRecord(row.comment(), row.rating(), row.pictureIds())).toList();
-    MemoryContent.requireRecord(edit.comment(), edit.pictureId(), stops);
+    // Older clients omit mood. Only an explicit NONE removes the saved selection.
+    var mood = edit.mood() == null ? day.getMood() : edit.mood();
+    MemoryContent.requireRecord(edit.comment(), edit.pictureId(), stops, mood);
     Map<Long, PlaceMemory> own = new HashMap<>();
     Set<Long> previous = new HashSet<>();
     if (day.getPicture() != null) previous.add(day.getPicture().getId());
@@ -68,6 +72,7 @@ public class MemoryEditor {
       allowed.put(picture.getId(), picture);
     }
     if (!allowed.keySet().containsAll(requested)) throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
+    day.changeMood(mood);
     day.revise(edit.comment(), allowed.get(edit.pictureId()));
     for (Stop stop : stops) {
       PlaceMemory row;

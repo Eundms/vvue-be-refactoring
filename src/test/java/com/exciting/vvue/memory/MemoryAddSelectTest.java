@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.exciting.vvue.auth.dto.res.AuthResDto;
 import com.exciting.vvue.memory.dto.req.MemoryAddReqDto;
+import com.exciting.vvue.memory.model.DayMood;
 import com.exciting.vvue.memory.dto.req.PlaceMemoryReqDto;
 import com.exciting.vvue.memory.dto.res.MemoryResDto;
 import com.exciting.vvue.memory.dto.res.PlaceCommentResDto;
@@ -208,6 +209,36 @@ public class MemoryAddSelectTest {
         .andExpect(jsonPath("$.placeMemories[0].pictures.length()").value(3));
     assertThat(jdbcTemplate.queryForObject("select picture_id from usermemory where user_id=1", Long.class)).isNull();
     assertThat(jdbcTemplate.queryForObject("select picture_id from usermemory where user_id=2", Long.class)).isEqualTo(2L);
+  }
+
+  @Test
+  void moodsBelongToEachAuthorAndOlderClientsPreserveThem() throws Exception {
+    var own = prepareReqMemory(1L, 0, 0);
+    own.setPictureId(null);
+    own.setPlaceMemories(List.of());
+    own.setComment("");
+    own.setMood(DayMood.JOY);
+    addMemoryTest(1L, own);
+    var peer = prepareReqMemory(2L, 0, 0);
+    peer.setMood(DayMood.CALM);
+    addMemoryTest(2L, peer);
+
+    performEdit(Map.of("comment", "", "placeMemories", List.of())).andExpect(status().isOk());
+    var saved = readMoodDetail(2L);
+    assertThat(saved.getUserMemories()).extracting(UserMemoryResDto::getMood)
+        .containsExactlyInAnyOrder(DayMood.JOY, DayMood.CALM);
+    performEdit(Map.of("comment", "함께 걸은 날", "placeMemories", List.of(), "mood", "NONE"))
+        .andExpect(status().isOk());
+    var updated = readMoodDetail(1L);
+    assertThat(updated.getUserMemories()).extracting(UserMemoryResDto::getMood)
+        .containsExactlyInAnyOrder(null, DayMood.CALM);
+    assertThat(updated.getPlaceMemories().get(0).getComments().get(0).getRating()).isEqualTo(5f);
+  }
+
+  private MemoryResDto readMoodDetail(long viewer) throws Exception {
+    var response = mockMvc.perform(get("/memory/1").header("Authorization", authed.get(viewer).getAccessToken()))
+        .andExpect(status().isOk()).andReturn().getResponse();
+    return objectMapper.readValue(response.getContentAsByteArray(), MemoryResDto.class);
   }
 
   private ResultActions performEdit(Map<String, Object> body) throws Exception {

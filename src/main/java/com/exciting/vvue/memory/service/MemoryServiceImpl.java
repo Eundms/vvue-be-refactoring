@@ -102,7 +102,7 @@ public class MemoryServiceImpl implements MemoryService {
     List<PlaceMemoryReqDto> places = memoryAddReqDto.getPlaceMemories();
     List<PlaceMemoryReqDto> placeMemoryReqDtos = places == null ? List.of() : places.stream()
         .filter(row -> MemoryContent.hasPlaceRecord(row.getComment(), row.getRating(), row.getPictureIds())).toList();
-    MemoryContent.requireRecord(comment, memoryAddReqDto.getPictureId(), placeMemoryReqDtos);
+    MemoryContent.requireRecord(comment, memoryAddReqDto.getPictureId(), placeMemoryReqDtos, memoryAddReqDto.getMood());
     Set<Long> pictureIds = placeMemoryReqDtos.stream()
         .flatMap(req -> req.getPictureIds().stream()).collect(Collectors.toSet());
     if (memoryAddReqDto.getPictureId() != null) pictureIds.add(memoryAddReqDto.getPictureId());
@@ -114,8 +114,9 @@ public class MemoryServiceImpl implements MemoryService {
       throw new VvueException(ErrorCode.PICTURE_NOT_FOUND);
     }
 
-    userMemoryRepository.save(
-        UserMemory.with(comment == null ? "" : comment, userMemoryPicture, scheduleMemory, user));
+    var record = UserMemory.with(comment == null ? "" : comment, userMemoryPicture, scheduleMemory, user);
+    record.changeMood(memoryAddReqDto.getMood());
+    userMemoryRepository.save(record);
 
     // PlaceMemory 저장
     // 미리 Place 및 Picture 조회

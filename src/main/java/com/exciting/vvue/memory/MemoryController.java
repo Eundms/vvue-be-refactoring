@@ -59,9 +59,11 @@ public class MemoryController implements MemoryApi {
 
   private final com.exciting.vvue.memory.service.MemoryEditor editor;
 
+  public record Reply(@NotBlank @Size(max = 255) String comment, com.exciting.vvue.memory.model.DayMood mood) {}
+
   @PostMapping("/{memoryId}/reply")
-  public void reply(@PathVariable Long memoryId, @Valid @RequestBody EditNote note) {
-    editor.reply(memoryId, AuthContext.getUserId(), note.comment());
+  public void reply(@PathVariable Long memoryId, @Valid @RequestBody Reply note) {
+    editor.reply(memoryId, AuthContext.getUserId(), note.comment(), note.mood());
   }
 
   @PutMapping("/{memoryId}")

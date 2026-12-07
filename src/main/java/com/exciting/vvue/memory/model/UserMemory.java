@@ -53,6 +53,9 @@ public class UserMemory {
   @JoinColumn(name = "user_id", nullable = false)
   private User user;
   private String comment;
+  @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+  @jakarta.persistence.Column(length = 12, columnDefinition = "varchar(12)")
+  private DayMood mood;
 
   @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "picture_id")
@@ -66,6 +69,10 @@ public class UserMemory {
     this.user = user;
     this.comment = comment;
     this.picture = picture;
+  }
+
+  public void changeMood(DayMood mood) {
+    this.mood = DayMood.stored(mood);
   }
 
   public void revise(String comment, Picture picture) {
