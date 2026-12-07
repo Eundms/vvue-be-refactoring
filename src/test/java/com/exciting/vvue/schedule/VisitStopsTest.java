@@ -27,7 +27,8 @@ class VisitStopsTest {
     when(request.getScheduleDate()).thenReturn(date);
     when(request.getPlannedStops()).thenReturn(current);
     var schedule = Schedule.from(request, mock(Married.class));
-    schedule.occurrenceFor(date);
+    schedule.initializeVisit(request);
+    assertThat(ScheduleResDto.forVisit(schedule, date.plusMonths(1)).getPlannedStops()).isEmpty();
     assertThat(ScheduleResDto.forVisit(schedule, date).getPlannedStops()).isEqualTo(current);
     schedule.planVisit(date, previous);
     var visit = ScheduleResDto.forVisit(schedule, date);
@@ -36,6 +37,6 @@ class VisitStopsTest {
     assertThat(visit.getPlannedPlaces()).containsExactlyElementsOf(expected.stream().map(PlannedStop::name).toList());
     schedule.planVisit(date, List.of());
     assertThat(ScheduleResDto.forVisit(schedule, date).getPlannedStops()).isEmpty();
-    assertThat(ScheduleResDto.from(schedule).getPlannedStops()).isEqualTo(current);
+    assertThat(ScheduleResDto.from(schedule).getPlannedStops()).isEmpty();
   }
 }

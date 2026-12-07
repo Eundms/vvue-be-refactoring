@@ -109,6 +109,32 @@ public class MemoryAddSelectTest {
   private com.exciting.vvue.notification.repository.jpa.VvueNotificationJpaRepository notices;
 
   @Test
+  void changingTheRulePreservesTheFirstVisitAndItsMemory() throws Exception {
+    var token = authed.get(1L).getAccessToken();
+    var initial = Map.of("scheduleName","성수 데이트","scheduleDate","2025-12-06",
+        "repeatCycle","MONTHLY","plannedStops",List.of(Map.of("name","서점"),Map.of("name","공원")));
+    var created = mockMvc.perform(post("/schedules").header("Authorization", token)
+        .contentType("application/json").content(objectMapper.writeValueAsBytes(initial)))
+        .andExpect(status().isOk()).andReturn();
+    var id = objectMapper.readTree(created.getResponse().getContentAsByteArray()).get("scheduleId").asLong();
+    var visit = jdbcTemplate.queryForObject("select id from schedule_occurrence where series_id=?",Long.class,id);
+    var draft = Map.of("scheduleId",id,"scheduleName","성수 데이트","scheduleDate","2025-12-06",
+        "occurrenceId",visit,"comment","함께 걸었다");
+    mockMvc.perform(post("/memory").header("Authorization",token).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(draft))).andExpect(status().is2xxSuccessful());
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/schedules/"+id)
+        .header("Authorization",token).contentType("application/json").content(objectMapper.writeValueAsBytes(
+            Map.of("scheduleName","성수 데이트","scheduleDate","2026-01-08","repeatCycle","MONTHLY"))))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/schedules/"+id+"/visits/2025-12-06").header("Authorization",token))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.occurrenceId").value(visit))
+        .andExpect(jsonPath("$.plannedPlaces[1]").value("공원"));
+    mockMvc.perform(get("/schedules/"+id+"/visits/2026-02-08").header("Authorization",token))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.plannedStops").isEmpty());
+    assertThat(jdbcTemplate.queryForObject("select count(*) from schedulememory where occurrence_id=?",Long.class,visit)).isOne();
+  }
+
+  @Test
   void deletingOneTimeScheduleDetachesItsVisit() throws Exception {
     var token = authed.get(1L).getAccessToken();
     var result = mockMvc.perform(post("/schedules").header("Authorization", token)

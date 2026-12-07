@@ -41,24 +41,36 @@ public class Schedule {
   private LocalDate repeatThrough;
 
   public void endRepeat(LocalDate lastDay) {
-    if (repeatThrough == null || lastDay.isBefore(repeatThrough)) repeatThrough = lastDay;
+    if (repeatThrough != null && !lastDay.isBefore(repeatThrough)) return;
+    repeatThrough = lastDay;
+    rules.removeIf(rule -> rule.effectiveFrom().isAfter(lastDay));
+    if (!rules.isEmpty()) {
+      int last = rules.size() - 1;
+      var rule = rules.get(last);
+      if (rule.effectiveUntil() == null || rule.effectiveUntil().isAfter(lastDay))
+        rules.set(last, new ScheduleRule(rule.effectiveFrom(), lastDay, rule.frequency()));
+    }
   }
 
   @jakarta.persistence.ElementCollection
-  @jakarta.persistence.CollectionTable(name = "schedule_stop", joinColumns = @JoinColumn(name = "schedule_id"))
-  @jakarta.persistence.OrderColumn(name = "stop_position")
-  @org.hibernate.annotations.BatchSize(size = 50)
-  private List<PlannedStop> plannedStops = new java.util.ArrayList<>();
+  @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
+  @jakarta.persistence.CollectionTable(name = "schedule_rule", joinColumns = @JoinColumn(name = "schedule_id"))
+  @jakarta.persistence.OrderColumn(name = "rule_position")
+  private List<ScheduleRule> rules = new java.util.ArrayList<>();
+
+  public List<PlannedStop> getPlannedStops() {
+    var visit = visitOn(scheduleDate);
+    return visit == null ? List.of() : List.copyOf(visit.getStops());
+  }
 
   public List<String> getPlannedPlaces() {
-    return plannedStops.stream().map(PlannedStop::name).toList();
+    return getPlannedStops().stream().map(PlannedStop::name).toList();
   }
 
   public ScheduleOccurrence visitOn(LocalDate day) {
-    if (repeatCycle == RepeatCycle.NONREPEAT) {
-      return occurrences.values().stream().filter(v -> v.getVisitDate().equals(day)).findFirst().orElse(null);
-    }
-    return occurrences.get(day);
+    var byOrigin = occurrences.get(day);
+    if (byOrigin != null && byOrigin.getVisitDate().equals(day)) return byOrigin;
+    return occurrences.values().stream().filter(v -> v.getVisitDate().equals(day)).findFirst().orElse(null);
   }
 
   @jakarta.persistence.OneToMany(mappedBy = "series", cascade = jakarta.persistence.CascadeType.PERSIST)
@@ -92,6 +104,8 @@ public class Schedule {
     this.scheduleDate = scheduleDate;
     this.scheduleName = scheduleName;
     this.repeatCycle = repeatCycle;
+    if (repeatCycle != null && repeatCycle != RepeatCycle.NONREPEAT && scheduleDate != null)
+      rules.add(new ScheduleRule(scheduleDate, null, repeatCycle));
     this.dateType = dateType;
   }
 
@@ -113,22 +127,42 @@ public class Schedule {
         .repeatCycle(scheduleReqDto.getRepeatCycle())
         .dateType(DateType.NORMAL)
         .build();
-    schedule.updatePlannedPlaces(scheduleReqDto);
+
     return schedule;
+  }
+
+  public void initializeVisit(ScheduleReqDto request) {
+    occurrenceFor(scheduleDate);
+    if (request != null) updatePlannedPlaces(request);
   }
 
   private void updatePlannedPlaces(ScheduleReqDto request) {
     if (request.getPlannedStops() != null) {
-      plannedStops.clear();
-      plannedStops.addAll(request.getPlannedStops());
+      planVisit(scheduleDate, request.getPlannedStops());
     } else if (request.getPlannedPlaces() != null && !request.getPlannedPlaces().equals(getPlannedPlaces())) {
-      plannedStops.clear();
-      request.getPlannedPlaces().forEach(name -> plannedStops.add(new PlannedStop(name, null, null)));
+      planVisit(scheduleDate, request.getPlannedPlaces().stream()
+          .map(name -> new PlannedStop(name, null, null)).toList());
     }
   }
 
+  private void changeRule(LocalDate date, RepeatCycle frequency) {
+    if (scheduleDate.equals(date) && repeatCycle == frequency) return;
+    rules.removeIf(rule -> !rule.effectiveFrom().isBefore(date));
+    if (!rules.isEmpty()) {
+      int last = rules.size() - 1;
+      var previous = rules.get(last);
+      var until = date.minusDays(1);
+      if (previous.effectiveUntil() == null || previous.effectiveUntil().isAfter(until))
+        rules.set(last, new ScheduleRule(previous.effectiveFrom(), until, previous.frequency()));
+    }
+    if (frequency != RepeatCycle.NONREPEAT) rules.add(new ScheduleRule(date, null, frequency));
+    repeatThrough = null;
+  }
+
   public void updateAnniversaryDate(LocalDate date) {
+    changeRule(date, repeatCycle);
     this.scheduleDate = date;
+    initializeVisit(null);
   }
 
   public void updateSchedule(ScheduleReqDto scheduleReqDto) {
@@ -136,9 +170,10 @@ public class Schedule {
       var visit = visitOn(scheduleDate);
       if (visit != null) visit.moveTo(scheduleReqDto.getScheduleDate());
     }
-    updatePlannedPlaces(scheduleReqDto);
+    changeRule(scheduleReqDto.getScheduleDate(), scheduleReqDto.getRepeatCycle());
     this.scheduleDate = scheduleReqDto.getScheduleDate();
     this.scheduleName = scheduleReqDto.getScheduleName();
     this.repeatCycle = scheduleReqDto.getRepeatCycle();
+    initializeVisit(scheduleReqDto);
   }
 }

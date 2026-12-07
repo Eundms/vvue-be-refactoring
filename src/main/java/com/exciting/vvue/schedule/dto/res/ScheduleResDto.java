@@ -55,10 +55,8 @@ public class ScheduleResDto {
     ScheduleResDto dto = from(schedule).setCurDate(date);
     var plan = schedule.visitOn(date);
     dto.occurrenceId = plan == null ? null : plan.getId();
-    if (plan != null && plan.getStopMode() == com.exciting.vvue.schedule.model.ScheduleOccurrence.StopMode.CUSTOM) {
-      dto.plannedStops = plan.getStops();
-      dto.plannedPlaces = dto.plannedStops.stream().map(PlannedStop::name).toList();
-    }
+    dto.plannedStops = plan == null ? java.util.List.of() : java.util.List.copyOf(plan.getStops());
+    dto.plannedPlaces = dto.plannedStops.stream().map(PlannedStop::name).toList();
     return dto;
   }
 

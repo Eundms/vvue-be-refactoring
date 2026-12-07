@@ -23,6 +23,7 @@ class ScheduleItineraryTest {
         ,"plannedStops":[{"name":" 서울숲 ","lat":37.544,"lng":127.038},{"name":"저녁 식사"}]
         """);
     Schedule schedule = Schedule.from(plan, Married.builder().id(1L).build());
+    schedule.initializeVisit(plan);
     schedule.updateSchedule(request(""));
     ScheduleResDto result = ScheduleResDto.from(schedule);
     assertThat(result.getPlannedStops()).containsExactly(
@@ -36,7 +37,9 @@ class ScheduleItineraryTest {
   @Test
   void editsKeepTheOrderAndOmittedPlacesPreserveThePlan() throws Exception {
     Married couple = Married.builder().id(1L).build();
-    Schedule schedule = Schedule.from(request(",\"plannedPlaces\":[\" 서울숲 \",\"성수 카페\"]"), couple);
+    var initial = request(",\"plannedPlaces\":[\" 서울숲 \",\"성수 카페\"]");
+    Schedule schedule = Schedule.from(initial, couple);
+    schedule.initializeVisit(initial);
     assertThat(ScheduleResDto.from(schedule).getPlannedPlaces()).containsExactly("서울숲", "성수 카페");
     schedule.updateSchedule(request(",\"plannedPlaces\":[\"성수 카페\",\"서울숲\"]"));
     schedule.updateSchedule(request(""));

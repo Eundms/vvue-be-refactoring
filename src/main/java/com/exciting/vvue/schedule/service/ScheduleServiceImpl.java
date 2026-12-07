@@ -60,18 +60,14 @@ public class ScheduleServiceImpl implements ScheduleService {
         scheduleRepository
             .findByIdAndMarriedId(scheduleId, marriedId)
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
-    LocalDate next = ScheduleOccurrences.nextOnOrAfter(schedule, LocalDate.now(clock))
-        .orElse(schedule.getScheduleDate());
-    return schedule.getRepeatCycle() == com.exciting.vvue.schedule.model.RepeatCycle.NONREPEAT
-        ? ScheduleResDto.forVisit(schedule, next) : ScheduleResDto.from(schedule).setCurDate(next);
+    return ScheduleResDto.forVisit(schedule, schedule.getScheduleDate());
   }
 
   // 일정 등록
   @Override
   public Schedule addSchedule(Married married, ScheduleReqDto scheduleReqDto) {
     Schedule schedule = scheduleRepository.save(Schedule.from(scheduleReqDto, married));
-    if (schedule.getRepeatCycle() == com.exciting.vvue.schedule.model.RepeatCycle.NONREPEAT)
-      schedule.occurrenceFor(schedule.getScheduleDate());
+    schedule.initializeVisit(scheduleReqDto);
     return schedule;
   }
 
@@ -120,6 +116,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     // 중복되지 않은 일정만 저장
     if (!schedulesToSave.isEmpty()) {
       scheduleRepository.saveAll(schedulesToSave);
+      schedulesToSave.forEach(schedule -> schedule.initializeVisit(null));
     }
   }
 
@@ -129,14 +126,14 @@ public class ScheduleServiceImpl implements ScheduleService {
     // 없는 일정을 수정하려고 하는 경우 404
     Schedule schedule =
         scheduleRepository
-            .findById(scheduleId)
+            .lockById(scheduleId)
             .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
     if (!schedule.getMarried().getId().equals(marriedId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
     // 받아온 schedule의 일정명, 날짜, 반복 여부를 바꿔준다.
     schedule.updateSchedule(scheduleReqDto);
-    return scheduleRepository.save(schedule);
+    return schedule;
   }
 
   // 일정 삭제
@@ -218,10 +215,13 @@ public class ScheduleServiceImpl implements ScheduleService {
     YearMonth period = YearMonth.of(year, month);
     LocalDate start = period.atDay(1);
     LocalDate end = period.atEndOfMonth();
-    // Each supported rule has at most one occurrence in a calendar month.
+    // A changed rule and an independently planned visit can both occur in one month.
     var scheduled = scheduleRepository.findCalendarCandidates(marriedId, start, end).stream()
-        .flatMap(schedule -> ScheduleOccurrences.nextOnOrAfter(schedule, start).stream())
-        .filter(date -> !date.isAfter(end));
+        .flatMap(schedule -> java.util.stream.Stream.iterate(
+            ScheduleOccurrences.nextOnOrAfter(schedule, start),
+            next -> next.isPresent() && !next.get().isAfter(end),
+            next -> ScheduleOccurrences.nextOnOrAfter(schedule, next.orElseThrow().plusDays(1)))
+            .map(java.util.Optional::orElseThrow));
     var archived = scheduleRepository.findArchivedVisits(marriedId, start, end).stream().map(ArchivedVisit::date);
     return java.util.stream.Stream.concat(scheduled, archived)
         .distinct().sorted().map(LocalDate::toString).toList();

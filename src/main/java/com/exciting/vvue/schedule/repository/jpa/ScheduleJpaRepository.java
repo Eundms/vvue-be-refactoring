@@ -25,16 +25,16 @@ public interface ScheduleJpaRepository extends JpaRepository<Schedule, Long> {
   Optional<Schedule> findByIdAndMarriedId(Long id, Long marriedId);
 
   @Query("select s from Schedule s where s.married.id = :marriedId "
-      + "and (s.repeatCycle <> 'NONREPEAT' or s.scheduleDate >= :today)")
+      + "and (s.repeatCycle <> 'NONREPEAT' or s.scheduleDate >= :today or exists (select v.id from ScheduleOccurrence v where v.series=s and v.visitDate>=:today))")
   List<Schedule> findUpcomingCandidates(Long marriedId, LocalDate today);
 
-  @Query("select s from Schedule s where s.married.id = :marriedId and s.scheduleDate <= :end "
-      + "and (s.repeatCycle <> 'NONREPEAT' or s.scheduleDate >= :start) "
+  @Query("select s from Schedule s where s.married.id = :marriedId and ((s.scheduleDate <= :end "
+      + "and (s.repeatCycle <> 'NONREPEAT' or s.scheduleDate >= :start)) or exists (select r.effectiveFrom from Schedule rs join rs.rules r where rs=s and r.effectiveFrom<=:end and (r.effectiveUntil is null or r.effectiveUntil>=:start)) or exists (select v.id from ScheduleOccurrence v where v.series=s and v.visitDate between :start and :end)) "
       + "order by case when s.dateType = 'NORMAL' then 1 else 0 end, s.id")
   List<Schedule> findCalendarCandidates(Long marriedId, LocalDate start, LocalDate end);
 
   @Query("select s from Schedule s join fetch s.married m left join fetch m.first left join fetch m.second "
-      + "where s.scheduleDate <= :date and (s.repeatCycle <> 'NONREPEAT' or s.scheduleDate = :date)")
+      + "where (s.scheduleDate <= :date and (s.repeatCycle <> 'NONREPEAT' or s.scheduleDate = :date)) or exists (select v.id from ScheduleOccurrence v where v.series=s and v.visitDate=:date) or exists (select r.effectiveFrom from Schedule rs join rs.rules r where rs=s and r.effectiveFrom<=:date and (r.effectiveUntil is null or r.effectiveUntil>=:date))")
   List<Schedule> findReminderCandidates(LocalDate date);
 
   @Query("""

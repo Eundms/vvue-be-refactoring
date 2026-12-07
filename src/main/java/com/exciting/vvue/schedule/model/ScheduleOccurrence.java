@@ -31,17 +31,13 @@ public class ScheduleOccurrence {
   @JdbcType(CalendarDateJdbcType.class)
   @Column(nullable = false)
   private LocalDate visitDate;
-  public enum StopMode { INHERIT, CUSTOM }
   public enum Status { ACTIVE, CANCELLED }
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
-  private StopMode stopMode = StopMode.INHERIT;
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
   private Status status = Status.ACTIVE;
   @ElementCollection
-  @CollectionTable(name = "occurrence_stop", joinColumns = @JoinColumn(name = "occurrence_id"))
+  @CollectionTable(name = "visit_stop", joinColumns = @JoinColumn(name = "occurrence_id"))
   @OrderColumn(name = "stop_position")
   @org.hibernate.annotations.BatchSize(size = 50)
   private List<PlannedStop> stops = new java.util.ArrayList<>();
@@ -65,7 +61,6 @@ public class ScheduleOccurrence {
   }
 
   void setStops(List<PlannedStop> value) {
-    stopMode = StopMode.CUSTOM;
     stops.clear();
     stops.addAll(value);
   }
