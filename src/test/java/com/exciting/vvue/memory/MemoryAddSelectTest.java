@@ -217,7 +217,7 @@ public class MemoryAddSelectTest {
     own.setPictureId(null);
     own.setPlaceMemories(List.of());
     own.setComment("");
-    own.setMood(DayMood.JOY);
+    own.setMood(DayMood.HURT);
     addMemoryTest(1L, own);
     var peer = prepareReqMemory(2L, 0, 0);
     peer.setMood(DayMood.CALM);
@@ -226,7 +226,7 @@ public class MemoryAddSelectTest {
     performEdit(Map.of("comment", "", "placeMemories", List.of())).andExpect(status().isOk());
     var saved = readMoodDetail(2L);
     assertThat(saved.getUserMemories()).extracting(UserMemoryResDto::getMood)
-        .containsExactlyInAnyOrder(DayMood.JOY, DayMood.CALM);
+        .containsExactlyInAnyOrder(DayMood.HURT, DayMood.CALM);
     performEdit(Map.of("comment", "함께 걸은 날", "placeMemories", List.of(), "mood", "NONE"))
         .andExpect(status().isOk());
     var updated = readMoodDetail(1L);
