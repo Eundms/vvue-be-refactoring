@@ -170,3 +170,9 @@ erDiagram
 API는 `/back/api/event-banner`에서 현재 홈 진입점을 제공한다. 편지함은 `GET /back/api/me/letters`와 `/summary`, 공개는 `POST /back/api/letters/{id}/open`을 사용한다. 서버가 개봉 가능 여부를 결정한다. 발송 API는 한 회차에서 각 발신자가 최대 한 통, 본문 2,000자까지 허용한다.
 
 스키마 파일은 [V20 시즌 편지](../src/main/resources/db/migration/V20__seasonal_mail.sql)에 있다. SQL 마이그레이션으로 관리하는 DB에는 신규 앱 기동 전에 한 번 적용한다. MySQL 동시성·권한 통합 테스트는 `sh gradlew test --tests '*LetterServiceTest'`로 실행한다. 모바일 두 계정 테스트와 셋업은 프론트엔드의 `harness/seasonal-mail/`에 있다. 추억과의 선택적 연결은 후속 기능이다.
+
+## 커플별 결혼기념일 편지 (KAN-75)
+
+결혼 다음 해부터 등록한 결혼 월·일을 매년 기준일로 삼는다. 한국 시간 기준 7일 전부터 전날까지 쓰거나 수정하고, 당일 0시부터 받은 사람이 개봉한다. 다음 날 홈 배너가 내려가도 개인 편지함에는 남는다. 2월 29일은 해당 날짜가 있는 해에 진행한다.
+
+홈은 `GET /back/api/event-banners`에서 현재 커플의 기념일과 전체 대상 캠페인을 함께 조회한다. 준비 기간에 처음 조회하면 `married.id`를 범위로 회차를 생성한다. 기념일 변경 시 편지가 없는 과거 작성 링크는 발송에 사용할 수 없다. 해당 연도에 이미 보낸 편지가 있으면 원래 회차와 개봉일을 유지한다. 작성 링크의 `occurrenceId`로 본문과 발송 대상을 결정하며 서버가 현재 커플과 작성 기간을 재검사한다.

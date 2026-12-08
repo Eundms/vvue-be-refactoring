@@ -39,7 +39,9 @@ public class LetterService {
       boolean canSend,
       Long receivedId,
       Long sentId,
-      long nextChangeAt) {}
+      long nextChangeAt,
+      Instant opensAt,
+      String campaignCode) {}
 
   private record Pair(long id, long peer, String mine, String theirs) {}
 
@@ -139,49 +141,137 @@ where recipient_id=? and first_opened_at is null
   @Transactional
   public Envelope open(long me, long id) {
     long now = clock.millis();
-    db.update("""
+    db.update(
+        """
         update event_letter l join event_occurrence o on o.id=l.occurrence_id
         set l.first_opened_at=coalesce(l.first_opened_at,?)
         where l.id=? and l.recipient_id=? and o.opens_at<=?
-        """, now, id, me, now);
+        """,
+        now,
+        id,
+        me,
+        now);
     var letter = detail(me, id);
     if (letter.state.equals("SENT")) throw missing();
     if (!letter.state.equals("READ")) throw new ResponseStatusException(HttpStatus.CONFLICT);
     return letter;
   }
 
+  // Older clients render this endpoint as Christmas regardless of the campaign title.
   Banner banner(long me) {
+    return activeBanners(me, false).stream().findFirst().orElse(null);
+  }
+
+  @Transactional
+  public List<Banner> banners(long me) {
+    db.query(
+        "select id,married_day from married where first_id=? or second_id=? for update",
+        (org.springframework.jdbc.core.RowCallbackHandler)
+            row -> ensureAnniversary(row.getLong(1), row.getObject(2, LocalDate.class)),
+        me,
+        me);
+    return activeBanners(me, true);
+  }
+
+  private void ensureAnniversary(long couple, LocalDate wedding) {
+    LocalDate today =
+        Instant.ofEpochMilli(clock.millis()).atZone(ChristmasSeason.SEOUL).toLocalDate();
+    // A January anniversary can enter its writing window in December.
+    for (LocalDate date = today; !date.isAfter(today.plusDays(7)); date = date.plusDays(1)) {
+      if (wedding == null
+          || !date.isAfter(wedding)
+          || !MonthDay.from(date).equals(MonthDay.from(wedding))) continue;
+      if (Boolean.TRUE.equals(
+          db.queryForObject(
+              """
+select exists(select 1 from event_occurrence o join event_campaign c on c.id=o.campaign_id
+where c.code='anniversary-letter' and o.scope_id=? and year(o.reference_date)=?
+and (o.reference_date=? or exists(select 1 from event_letter l where l.occurrence_id=o.id)))
+""",
+              Boolean.class,
+              couple,
+              date.getYear(),
+              date))) return;
+      db.update(
+          "insert into event_campaign(code,theme_key) values('anniversary-letter','anniversary') on"
+              + " duplicate key update code=values(code)");
+      long campaign =
+          db.queryForObject(
+              "select id from event_campaign where code='anniversary-letter'", Long.class);
+      db.update(
+          "insert into event_banner(campaign_id,title) values(?,'우리 기념일 편지') on duplicate key"
+              + " update campaign_id=values(campaign_id)",
+          campaign);
+      long start = midnight(date.minusDays(7)),
+          open = midnight(date),
+          end = midnight(date.plusDays(1));
+      db.update(
+          """
+insert into event_occurrence(campaign_id,reference_date,scope_id,banner_starts_at,banner_ends_at,submission_starts_at,submission_ends_at,opens_at)
+values(?,?,?,?,?,?,?,?)
+""",
+          campaign,
+          date,
+          couple,
+          start,
+          end,
+          start,
+          open,
+          open);
+      return;
+    }
+  }
+
+  private static long midnight(LocalDate date) {
+    return date.atStartOfDay(ChristmasSeason.SEOUL).toInstant().toEpochMilli();
+  }
+
+  // Once either partner sends, that year's date belongs to their envelopes.
+  private static final String ELIGIBLE =
+      """
+      (c.code <> 'anniversary-letter' or
+        exists(select 1 from event_letter l where l.occurrence_id=o.id) or
+        (o.reference_date > m.married_day and month(o.reference_date)=month(m.married_day)
+        and day(o.reference_date)=day(m.married_day) and not exists(
+          select 1 from event_occurrence old join event_letter l on l.occurrence_id=old.id
+          where old.scope_id=o.scope_id and old.campaign_id=o.campaign_id
+          and year(old.reference_date)=year(o.reference_date))))
+      """;
+
+  private List<Banner> activeBanners(long me, boolean includeAnniversary) {
     long now = clock.millis();
-    return db
-        .query(
-            """
+    return db.query(
+        """
 select o.id,b.title,o.submission_starts_at,o.submission_ends_at,o.banner_ends_at,
   (select id from event_letter where occurrence_id=o.id and couple_id=m.id and recipient_id=?) received,
-  (select id from event_letter where occurrence_id=o.id and couple_id=m.id and sender_id=?) sent
+  (select id from event_letter where occurrence_id=o.id and couple_id=m.id and sender_id=?) sent,o.opens_at,c.code
 from married m join event_occurrence o on o.scope_id in (0,m.id)
 join event_banner b on b.campaign_id=o.campaign_id
+join event_campaign c on c.id=o.campaign_id
 where (m.first_id=? or m.second_id=?) and o.banner_starts_at<=? and ?<o.banner_ends_at
-order by o.scope_id desc,o.id desc limit 1
-""",
-            (r, i) -> {
-              long starts = r.getLong(3), ends = r.getLong(4), hide = r.getLong(5);
-              return new Banner(
-                  r.getLong(1),
-                  r.getString(2),
-                  r.getObject(7) == null && now >= starts && now < ends,
-                  r.getObject(6, Long.class),
-                  r.getObject(7, Long.class),
-                  now < starts ? starts : now < ends ? ends : hide);
-            },
-            me,
-            me,
-            me,
-            me,
-            now,
-            now)
-        .stream()
-        .findFirst()
-        .orElse(null);
+and (? or o.scope_id=0) and
+"""
+            + ELIGIBLE
+            + " order by o.scope_id desc,o.id desc",
+        (r, i) -> {
+          long starts = r.getLong(3), ends = r.getLong(4), hide = r.getLong(5);
+          return new Banner(
+              r.getLong(1),
+              r.getString(2),
+              r.getObject(7) == null && now >= starts && now < ends,
+              r.getObject(6, Long.class),
+              r.getObject(7, Long.class),
+              now < starts ? starts : now < ends ? ends : hide,
+              Instant.ofEpochMilli(r.getLong(8)),
+              r.getString(9));
+        },
+        me,
+        me,
+        me,
+        me,
+        now,
+        now,
+        includeAnniversary);
   }
 
   private static void validateBody(String text) {
@@ -192,12 +282,19 @@ order by o.scope_id desc,o.id desc limit 1
   @Transactional
   public Envelope edit(long me, long id, String text) {
     validateBody(text);
-    long opensAt = db.query(
-        """
-        select o.opens_at from event_letter l join event_occurrence o on o.id=l.occurrence_id
-        where l.id=? and l.sender_id=? for update
-        """, (row, index) -> row.getLong(1), id, me)
-        .stream().findFirst().orElseThrow(LetterService::missing);
+    long opensAt =
+        db
+            .query(
+                """
+select o.opens_at from event_letter l join event_occurrence o on o.id=l.occurrence_id
+where l.id=? and l.sender_id=? for update
+""",
+                (row, index) -> row.getLong(1),
+                id,
+                me)
+            .stream()
+            .findFirst()
+            .orElseThrow(LetterService::missing);
     if (clock.millis() >= opensAt) throw new ResponseStatusException(HttpStatus.CONFLICT);
     db.update("update event_letter set body=? where id=?", text, id);
     return detail(me, id);
@@ -238,9 +335,11 @@ order by o.scope_id desc,o.id desc limit 1
         db.update(
             """
 insert into event_letter(occurrence_id,couple_id,sender_id,recipient_id,sender_name,recipient_name,body,sent_at)
-select id,?,?,?,?,?,?,? from event_occurrence where id=? and scope_id in (0,?)
-and submission_starts_at<=? and ?<submission_ends_at
-""",
+select o.id,?,?,?,?,?,?,? from event_occurrence o join event_campaign c on c.id=o.campaign_id
+join married m on m.id=? where o.id=? and o.scope_id in (0,m.id)
+and submission_starts_at<=? and ?<submission_ends_at and
+"""
+                + ELIGIBLE,
             pair.id,
             me,
             pair.peer,
@@ -248,8 +347,8 @@ and submission_starts_at<=? and ?<submission_ends_at
             pair.theirs,
             text,
             now,
-            occurrence,
             pair.id,
+            occurrence,
             now,
             now);
     if (inserted != 1) throw new ResponseStatusException(HttpStatus.CONFLICT);

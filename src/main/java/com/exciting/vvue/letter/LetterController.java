@@ -27,6 +27,11 @@ public class LetterController {
     return service.banner(me);
   }
 
+  @GetMapping("/event-banners")
+  public java.util.List<LetterService.Banner> banners(@AuthenticatedUser Long me) {
+    return service.banners(me);
+  }
+
   @GetMapping("/me/letters/summary")
   public LetterService.Summary summary(@AuthenticatedUser Long me) {
     return service.summary(me);
@@ -53,7 +58,8 @@ public class LetterController {
   public record Draft(String body) {}
 
   @PutMapping("/letters/{id}")
-  public LetterService.Envelope edit(@AuthenticatedUser Long me, @PathVariable long id, @RequestBody Draft draft) {
+  public LetterService.Envelope edit(
+      @AuthenticatedUser Long me, @PathVariable long id, @RequestBody Draft draft) {
     return service.edit(me, id, draft.body());
   }
 

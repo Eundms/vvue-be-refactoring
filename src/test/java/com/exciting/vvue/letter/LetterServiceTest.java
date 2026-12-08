@@ -89,7 +89,8 @@ class LetterServiceTest {
     assertThat(count("vvue_notification")).isEqualTo(1);
     assertThat(count("push_delivery")).isEqualTo(1);
     when(clock.millis()).thenReturn(opens);
-    assertThatThrownBy(() -> letters.edit(1, id, "늦은 수정")).isInstanceOf(ResponseStatusException.class);
+    assertThatThrownBy(() -> letters.edit(1, id, "늦은 수정"))
+        .isInstanceOf(ResponseStatusException.class);
     assertThat(letters.send(1, 1, "수정한 편지")).isEqualTo(id);
     assertThatThrownBy(() -> letters.send(2, 1, "답장")).isInstanceOf(ResponseStatusException.class);
     assertThat(letters.summary(2).count()).isEqualTo(1);
@@ -168,6 +169,56 @@ values(?,100,?,100,0,1,0,1,1)
     assertThat(second.nextCursor()).isNull();
     assertThat(letters.list(102, "sent", null).items()).isEmpty();
     assertThat(first.items()).allMatch(m -> m.body() == null);
+  }
+
+  @Test
+  @Transactional
+  void annualLettersStayWithTheirCoupleAndKeepTheirPromisedDate() {
+    db.update("insert into user(id,nickname) values(40,'가'),(41,'나'),(42,'다'),(43,'라')");
+    db.update(
+        "insert into married(id,first_id,second_id,married_day)"
+            + " values(40,40,41,'2020-12-25'),(42,42,43,'2021-06-10')");
+    long start = ChristmasSeason.midnight(2027, 18);
+    when(clock.millis()).thenReturn(start - 1);
+    assertThat(letters.banners(40)).isEmpty();
+    when(clock.millis()).thenReturn(start);
+    long original = letters.banners(40).getFirst().occurrenceId();
+    db.update("insert into event_campaign(id,code,theme_key) values(400,'overlap-test','winter')");
+    db.update("insert into event_banner(campaign_id,title) values(400,'크리스마스 편지')");
+    db.update(
+        """
+insert into event_occurrence(id,campaign_id,scope_id,reference_date,banner_starts_at,banner_ends_at,submission_starts_at,submission_ends_at,opens_at)
+values(400,400,0,'2027-12-25',?,?,?,?,?)
+""",
+        start,
+        start + 1000,
+        start,
+        start + 1000,
+        start + 1000);
+    assertThat(letters.banners(40))
+        .extracting(LetterService.Banner::occurrenceId)
+        .containsExactly(original, 400L);
+    assertThat(letters.banner(40).occurrenceId()).isEqualTo(400);
+    when(clock.millis()).thenReturn(start + 1000);
+    assertThat(letters.banners(42)).isEmpty();
+    assertThatThrownBy(() -> letters.send(42, original, "다른 커플"))
+        .isInstanceOf(ResponseStatusException.class);
+    db.update("update married set married_day='2020-12-24' where id=40");
+    var current = letters.banners(41).getFirst();
+    assertThat(current.occurrenceId()).isNotEqualTo(original);
+    assertThatThrownBy(() -> letters.send(40, original, "이전 날짜"))
+        .isInstanceOf(ResponseStatusException.class);
+    long letter = letters.send(40, current.occurrenceId(), "함께한 하루");
+    db.update("update married set married_day='2020-12-25' where id=40");
+    assertThat(letters.banners(41))
+        .extracting(LetterService.Banner::occurrenceId)
+        .containsExactly(current.occurrenceId());
+    assertThat(letters.detail(41, letter).body()).isNull();
+    when(clock.millis()).thenReturn(ChristmasSeason.midnight(2027, 24));
+    assertThat(letters.open(41, letter).body()).isEqualTo("함께한 하루");
+    when(clock.millis()).thenReturn(ChristmasSeason.midnight(2027, 25));
+    assertThat(letters.banners(41)).isEmpty();
+    assertThat(letters.detail(41, letter).body()).isEqualTo("함께한 하루");
   }
 
   private int count(String table) {
