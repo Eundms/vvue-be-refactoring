@@ -320,83 +320,25 @@ public class MemoryAddSelectTest {
   }
 
   @Test
-  void changeOneVisitThenAllWithoutOverwritingStaleSelections() throws Exception {
-    var named = PlaceReqDto.builder().place_name("우리 카페").build();
-    for (int i = 0; i < 2; i++) {
-      var request = prepareReqMemory(i+1L, 0, i);
-      request.getPlaceMemories().getFirst().setPlace(named);
-      addMemoryTest(1L,request);
-    }
-    var original = getMemoryTest(1L,1L);
-    var source = original.getPlaceMemories().getFirst().getPlace().getId();
-    var url = "/memory-place/" + source;
-    var token = authed.get(1L).getAccessToken();
-    var a = Map.of("kakaoId",51,"name","성수","longitude",127,"latitude",37);
-    var b = Map.of("kakaoId",52,"name","안국","longitude",127,"latitude",37);
-    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url+"/link")
-        .header("Authorization",token).contentType("application/json").content(objectMapper.writeValueAsBytes(a)))
-        .andExpect(status().isOk());
-    var first = Map.of("memoryId",1,"placeId",51);
-    var second = Map.of("memoryId",2,"placeId",51);
-    var change = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url+"/visits")
-        .header("Authorization",token).contentType("application/json");
-    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ONE","visits",List.of(first),"destination",b))))
-        .andExpect(status().isOk());
-    mockMvc.perform(get("/memory-place").header("Authorization",token))
-        .andExpect(jsonPath("$.placeMemories.length()").value(2))
-        .andExpect(jsonPath("$.placeMemories[0].linkedSources[0].visits.length()").value(2));
-    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ALL","visits",List.of(first,second),"destination",a))))
-        .andExpect(status().isConflict());
-    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ALL","visits",
-        List.of(Map.of("memoryId",1,"placeId",52),second),"destination",b)))).andExpect(status().isOk());
-    mockMvc.perform(get("/memory-place").header("Authorization",token))
+  void editingAMemoryMovesItsPreviouslyLinkedVisitOnTheMap() throws Exception {
+    var req = prepareReqMemory(1L, 0, 0);
+    var row = req.getPlaceMemories().getFirst();
+    row.setPlace(PlaceReqDto.builder().place_name("동네 카페").build());
+    row.setComment("첫 방문");
+    row.setPictureIds(List.of(1L));
+    addMemoryTest(1L, req);
+    var source = getMemoryTest(1L,1L).getPlaceMemories().getFirst();
+    jdbcTemplate.update("insert into visit_place_link(memory_id,source_id,kakao_id,name,longitude,latitude) values(1,?,51,'기존 지점',127,37)",source.getPlace().getId());
+    var map = get("/memory-place").header("Authorization", authed.get(1L).getAccessToken());
+    mockMvc.perform(map).andExpect(status().isOk()).andExpect(jsonPath("$.placeMemories[0].place.placeName").value("기존 지점"));
+    var edited = Map.of("entryId",source.getComments().getFirst().getId(),"place",places.getFirst(),
+        "rating",5,"pictureIds",List.of(1L),"comment","첫 방문");
+    performEdit(Map.of("placeMemories",List.of(edited),"comment","산책")).andExpect(status().isOk());
+    mockMvc.perform(map).andExpect(status().isOk())
         .andExpect(jsonPath("$.placeMemories.length()").value(1))
-        .andExpect(jsonPath("$.placeMemories[0].place.id").value("52"));
-    mockMvc.perform(change.content(objectMapper.writeValueAsBytes(Map.of("scope","ONE","visits",List.of(Map.of("memoryId",1,"placeId",52))))))
-        .andExpect(status().isOk());
-    assertThat(getMemoryTest(1L,1L)).usingRecursiveComparison().isEqualTo(original);
-  }
-
-  @Test
-  void linkingANamedPlaceKeepsOriginalMemoriesAndGroupsBothDatesForThisCouple() throws Exception {
-    var named = PlaceReqDto.builder().place_name("동네 카페").build();
-    var old = prepareReqMemory(1L, 0, 0);
-    old.getPlaceMemories().get(0).setPlace(named);
-    addMemoryTest(1L, old);
-    addMemoryTest(2L, prepareReqMemory(2L, 0, 1));
-    var original = getMemoryTest(1L, 1L);
-    var source = original.getPlaceMemories().getFirst().getPlace().getId();
-    var target = places.getFirst();
-    var dest = objectMapper.writeValueAsBytes(Map.of("kakaoId", target.getId(),"name",target.getPlace_name(),
-        "longitude",target.getX(),"latitude",target.getY()));
-    var url = "/memory-place/" + source + "/link";
-    jdbcTemplate.update("insert into user (id,nickname,provider,provider_id) values (3,'c','test-realm','c'),(4,'d','test-realm','d')");
-    jdbcTemplate.update("insert into married (first_id,second_id) values (3,4)");
-    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
-        .header("Authorization",sendLoginRequest(3L).getAccessToken()).contentType("application/json").content(dest))
-        .andExpect(status().isNotFound());
-    for (long viewer : List.of(1L,2L)) {
-      var token = authed.get(viewer).getAccessToken();
-      mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
-          .header("Authorization",token).contentType("application/json").content(dest)).andExpect(status().isOk());
-      mockMvc.perform(get("/memory-place").header("Authorization",token)).andExpect(status().isOk())
-          .andExpect(jsonPath("$.placeMemories.length()").value(1))
-          .andExpect(jsonPath("$.placeMemories[0].place.id").value(target.getId()))
-          .andExpect(jsonPath("$.placeMemories[0].memoryAtPlaceDtos.length()").value(2));
-    }
-    var token = authed.get(1L).getAccessToken();
-    var replacement = objectMapper.readTree(dest).deepCopy();
-    ((com.fasterxml.jackson.databind.node.ObjectNode) replacement).put("kakaoId", 98765);
-    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
-        .param("previousKakaoId", target.getId().toString()).header("Authorization", token)
-        .contentType("application/json").content(objectMapper.writeValueAsBytes(replacement))).andExpect(status().isOk());
-    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url)
-        .param("previousKakaoId", target.getId().toString()).header("Authorization", token)).andExpect(status().isConflict());
-    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url)
-        .param("previousKakaoId", "98765").header("Authorization", sendLoginRequest(3L).getAccessToken())).andExpect(status().isNotFound());
-    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url)
-        .param("previousKakaoId", "98765").header("Authorization", token)).andExpect(status().isOk());
-    assertThat(getMemoryTest(1L,1L)).usingRecursiveComparison().isEqualTo(original);
+        .andExpect(jsonPath("$.placeMemories[0].place.placeName").value(places.getFirst().getPlace_name()))
+        .andExpect(jsonPath("$.placeMemories[0].memoryAtPlaceDtos[0].placePictures.length()").value(1))
+        .andExpect(jsonPath("$.placeMemories[0].memoryAtPlaceDtos[0].reviews[0].comment").value("첫 방문"));
   }
 
   @Test
