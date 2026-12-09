@@ -28,6 +28,16 @@ class PictureAccessTest {
     assertThatThrownBy(() -> access.require(profile, 2L, false)).isInstanceOf(VvueException.class);
   }
 
+  @Test void sharedPhotoCanOnlyBeReadWithinItsCouple() {
+    var shared = Picture.builder().id(10L).url("image/married/12/photo").accessLevel(AccessLevel.MARRIED).build();
+    when(couples.getMarriedIdByUserId(2L)).thenReturn(12L);
+    when(couples.getMarriedIdByUserId(3L)).thenReturn(1L);
+    access.require(shared, 2L, true);
+    assertThatThrownBy(() -> access.require(shared, 3L, true))
+        .isInstanceOfSatisfying(VvueException.class, error -> assertThat(error.getErrorCode())
+            .isEqualTo(com.exciting.vvue.common.exception.ErrorCode.PICTURE_NOT_FOUND));
+  }
+
   @Test void attachmentRequiresBothPurposeAndExactOwner() {
     var purpose = com.exciting.vvue.picture.model.PictureUsedFor.MARRIED_RELATED;
     var shared = Picture.builder().url("image/married/12/photo").accessLevel(AccessLevel.MARRIED).build();
