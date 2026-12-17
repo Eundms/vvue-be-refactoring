@@ -37,6 +37,7 @@ public interface PictureRepository extends JpaRepository<Picture, Long> {
         and not exists (select i.id from PlaceMemoryImage i where i.picture = p)
         and not exists (select u.id from User u where u.picture = p)
         and not exists (select m.id from Married m where m.picture = p)
+        and not exists (select h.id from HomePhotoPeriod h where h.picture = p)
       """)
   void softDeleteUnused(@Param("ids") Collection<Long> ids);
 

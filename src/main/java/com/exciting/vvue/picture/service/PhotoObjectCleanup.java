@@ -46,9 +46,10 @@ public class PhotoObjectCleanup {
       boolean referenced = Boolean.TRUE.equals(db.queryForObject("""
           select exists(select 1 from user where picture_id=?)
               or exists(select 1 from married where picture_id=?)
+              or exists(select 1 from home_photo_period where picture_id=?)
               or exists(select 1 from usermemory where picture_id=?)
               or exists(select 1 from placememory_image where picture_id=?)
-          """, Boolean.class, id, id, id, id));
+          """, Boolean.class, id, id, id, id, id));
       if (referenced) {
         lease.defer(tomorrow());
         return;

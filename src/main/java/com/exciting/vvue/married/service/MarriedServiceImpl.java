@@ -21,7 +21,8 @@ public class MarriedServiceImpl implements MarriedService {
 
   private final MarriedRepository marriedRepository;
   private final UserRepository userRepository;
-  private final PictureRepository pictureRepository;
+  private final com.exciting.vvue.married.HomePhotoWriter homePhotos;
+  private final jakarta.persistence.EntityManager entities;
 
   @Override
   public Married getMarriedByUserIdWithDetails(Long id) {
@@ -36,20 +37,14 @@ public class MarriedServiceImpl implements MarriedService {
   @Override
   @Transactional
   public Long updateMarriedAndReturnId(Long userId, MarriedModifyDto marriedModifyDto) {
-    Picture picture = null;
-
-    if (marriedModifyDto.getPictureId() != null && marriedModifyDto.getPictureId() > 0) {
-      picture = pictureRepository.lockOne(marriedModifyDto.getPictureId())
-          .filter(photo -> photo.belongsTo(PictureUsedFor.MARRIED_RELATED, getMarriedIdByUserId(userId)))
-          .orElseThrow(() -> new com.exciting.vvue.common.exception.VvueException(com.exciting.vvue.common.exception.ErrorCode.PICTURE_NOT_FOUND));
-    }
-
     Married couple = marriedRepository.findByUserIdWithDetails(userId);
-    Picture previous = couple == null ? null : couple.getPicture();
-    Long id = marriedRepository.updateAndReturnId(userId, marriedModifyDto.getMarriedDay(), picture);
-    if (previous != null && previous != picture)
-      pictureRepository.markUnusedDeleted(java.util.List.of(previous.getId()));
-    return id;
+    if (couple == null) throw new com.exciting.vvue.common.exception.VvueException(
+        com.exciting.vvue.common.exception.ErrorCode.MARRIED_INFO_NOT_FOUND);
+    entities.refresh(couple, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    Long id = marriedModifyDto.getPictureId();
+    homePhotos.replace(couple, id == null || id <= 0 ? null : id);
+    couple.setMarriedDay(marriedModifyDto.getMarriedDay());
+    return couple.getId();
   }
 
   @Override

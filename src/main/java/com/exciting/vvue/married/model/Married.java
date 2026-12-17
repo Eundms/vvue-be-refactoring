@@ -39,8 +39,11 @@ public class Married {
   @JdbcType(CalendarDateJdbcType.class)
   private LocalDate homeDayDate;
 
+  private java.time.Instant homePhotoSince;
+
   @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "picture_id")
+
   private Picture picture; // pictureId
 
   @OneToOne(fetch = FetchType.LAZY)
