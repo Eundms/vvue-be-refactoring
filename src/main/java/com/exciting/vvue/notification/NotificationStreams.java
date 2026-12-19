@@ -16,12 +16,12 @@ public class NotificationStreams {
   private final com.exciting.vvue.common.stream.StreamCapacity capacity;
   private final Set<Connection> connections = ConcurrentHashMap.newKeySet();
 
-  private record Connection(long userId, SseEmitter emitter) {}
+  private record Connection(long userId, SseEmitter emitter, Runnable release) {}
 
   public SseEmitter open(long userId) throws IOException {
     SseEmitter emitter = new SseEmitter(60_000L);
-    Connection connection = new Connection(userId, emitter);
     Runnable release = capacity.acquire(userId);
+    Connection connection = new Connection(userId, emitter, release);
     Runnable remove = () -> { connections.remove(connection); release.run(); };
     emitter.onCompletion(remove);
     emitter.onTimeout(() -> { remove.run(); emitter.complete(); });
@@ -46,7 +46,8 @@ public class NotificationStreams {
         send(connection, latest);
       } catch (IOException | IllegalStateException error) {
         connections.remove(connection);
-        connection.emitter().completeWithError(error);
+        // Servlet dispatch owns completion after a failed write.
+        connection.release().run();
       }
     }
   }

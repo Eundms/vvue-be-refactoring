@@ -15,7 +15,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequiredArgsConstructor
 class InviteStreams {
   record Changed(String hash) {}
-  private record Watch(String hash, SseEmitter emitter) {}
+  private record Watch(String hash, SseEmitter emitter, Runnable release) {}
   private final com.exciting.vvue.common.stream.StreamCapacity capacity;
   private final Set<Watch> watches = ConcurrentHashMap.newKeySet();
   private final InviteRepository invites;
@@ -24,8 +24,8 @@ class InviteStreams {
 
   SseEmitter open(String hash) {
     var emitter = new SseEmitter(60000L);
-    var watch = new Watch(hash, emitter);
     Runnable release = capacity.acquire(com.exciting.vvue.auth.AuthContext.getUserId());
+    var watch = new Watch(hash, emitter, release);
     Runnable remove = () -> { watches.remove(watch); release.run(); };
     emitter.onCompletion(remove);
     emitter.onTimeout(() -> { remove.run(); emitter.complete(); });
@@ -65,7 +65,8 @@ class InviteStreams {
       if (!active) watch.emitter().complete();
     } catch (IOException | IllegalStateException e) {
       watches.remove(watch);
-      watch.emitter().completeWithError(e);
+      // Servlet dispatch owns completion after a failed write.
+      watch.release().run();
     }
   }
 }

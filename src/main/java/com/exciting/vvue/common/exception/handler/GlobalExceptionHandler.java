@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -146,6 +147,12 @@ public class GlobalExceptionHandler {
         log.warn("Bad request: {}", ex.getMessage());
         return ResponseEntity.badRequest()
                 .body(ErrorResponse.of(HttpStatus.BAD_REQUEST.value(), ex.getMessage()));
+    }
+
+    // A failed servlet write leaves no usable response for a JSON error body.
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void disconnected(AsyncRequestNotUsableException ex) {
+        log.debug("Servlet response no longer writable", ex);
     }
 
     @ExceptionHandler(Exception.class)
