@@ -63,7 +63,9 @@ public class LoggingAspect {
     long startTime = System.nanoTime();
 
     Level level = proceedingJoinPoint.getSignature() instanceof MethodSignature method
-        && method.getMethod().isAnnotationPresent(Scheduled.class) ? Level.DEBUG : Level.INFO;
+        && (method.getMethod().isAnnotationPresent(Scheduled.class)
+            || method.getMethod().isAnnotationPresent(BackgroundPoll.class))
+        ? Level.DEBUG : Level.INFO;
     logger.atLevel(level).log("[{}] {} started", requestId, methodName);
     try {
       return proceedingJoinPoint.proceed();

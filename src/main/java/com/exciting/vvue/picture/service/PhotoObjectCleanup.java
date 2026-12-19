@@ -32,6 +32,7 @@ public class PhotoObjectCleanup {
     em.persist(new PhotoObjectLease(key, pictureUrl, tomorrow()));
   }
 
+  @com.exciting.vvue.common.logging.BackgroundPoll
   public List<String> due() {
     return em.createQuery("select l.objectKey from PhotoObjectLease l where l.checkAfter <= :now order by l.checkAfter", String.class)
         .setParameter("now", Instant.now().getEpochSecond()).setMaxResults(32).getResultList();

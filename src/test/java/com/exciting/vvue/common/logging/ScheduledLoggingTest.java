@@ -19,6 +19,7 @@ class ScheduledLoggingTest {
     @Scheduled(fixedDelay = 5000) public void poll() {}
     @Scheduled(fixedDelay = 5000) public void fail() { throw new IllegalStateException("offline"); }
     public void missing() { throw new VvueException(ErrorCode.PLACE_REQUIRED, "missing"); }
+    @BackgroundPoll public void due() {}
     public void regular() {}
   }
 
@@ -37,10 +38,11 @@ class ScheduledLoggingTest {
     factory.addAspect(new LoggingAspect(registry));
     Worker worker = factory.getProxy();
     worker.poll();
+    worker.due();
     worker.regular();
     assertThatThrownBy(worker::fail).isInstanceOf(IllegalStateException.class);
-    assertThat(output.getAll()).doesNotContain("poll() started","poll() completed")
+    assertThat(output.getAll()).doesNotContain("poll() started","poll() completed","due() started","due() completed")
         .contains("regular() started","threw exception");
-    assertThat(registry.get("method_execution_time").timers()).hasSize(3);
+    assertThat(registry.get("method_execution_time").timers()).hasSize(4);
   }
 }
