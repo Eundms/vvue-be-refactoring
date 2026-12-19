@@ -61,7 +61,10 @@ public class LoggingAspect {
     try {
       return proceedingJoinPoint.proceed();
     } catch (Throwable throwable) {
-      // 에러 카운트 증가
+      if (throwable instanceof org.springframework.web.context.request.async.AsyncRequestNotUsableException) {
+        meterRegistry.counter("http_response_unusable", "method", methodName).increment();
+        throw throwable;
+      }
       errorCounter.increment();
       logger.error("[{}] {} threw exception: {}", requestId, methodName, throwable.getMessage());
       throw throwable;
