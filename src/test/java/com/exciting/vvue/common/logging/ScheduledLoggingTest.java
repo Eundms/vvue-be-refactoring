@@ -1,5 +1,7 @@
 package com.exciting.vvue.common.logging;
 
+import com.exciting.vvue.common.exception.ErrorCode;
+import com.exciting.vvue.common.exception.VvueException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +18,17 @@ class ScheduledLoggingTest {
   static class Worker {
     @Scheduled(fixedDelay = 5000) public void poll() {}
     @Scheduled(fixedDelay = 5000) public void fail() { throw new IllegalStateException("offline"); }
+    public void missing() { throw new VvueException(ErrorCode.PLACE_REQUIRED, "missing"); }
     public void regular() {}
+  }
+
+  @Test void placeFailureIsCounted() {
+    var registry = new SimpleMeterRegistry();
+    var factory = new AspectJProxyFactory(new Worker());
+    factory.addAspect(new LoggingAspect(registry));
+    Worker worker = factory.getProxy();
+    assertThatThrownBy(worker::missing).isInstanceOf(VvueException.class);
+    assertThat(registry.get("vvue_place_required").counter().count()).isEqualTo(1);
   }
 
   @Test void onlyRoutinePollsAreQuiet(CapturedOutput output) {

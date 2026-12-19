@@ -1,5 +1,7 @@
 package com.exciting.vvue.common.logging;
 
+import com.exciting.vvue.common.exception.ErrorCode;
+import com.exciting.vvue.common.exception.VvueException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -69,6 +71,10 @@ public class LoggingAspect {
       if (throwable instanceof org.springframework.web.context.request.async.AsyncRequestNotUsableException) {
         meterRegistry.counter("http_response_unusable", "method", methodName).increment();
         throw throwable;
+      }
+      if (callDepth == 0 && throwable instanceof VvueException error
+          && error.getErrorCode() == ErrorCode.PLACE_REQUIRED) {
+        meterRegistry.counter("vvue_place_required", "method", methodName).increment();
       }
       errorCounter.increment();
       logger.error("[{}] {} threw exception: {}", requestId, methodName, throwable.getMessage());
