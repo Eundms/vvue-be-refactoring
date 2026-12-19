@@ -5,6 +5,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.util.UUID;
 import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.reflect.MethodSignature;
+import org.slf4j.event.Level;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
@@ -57,7 +60,9 @@ public class LoggingAspect {
 
     long startTime = System.nanoTime();
 
-    logger.info("[{}] {} started", requestId, methodName);
+    Level level = proceedingJoinPoint.getSignature() instanceof MethodSignature method
+        && method.getMethod().isAnnotationPresent(Scheduled.class) ? Level.DEBUG : Level.INFO;
+    logger.atLevel(level).log("[{}] {} started", requestId, methodName);
     try {
       return proceedingJoinPoint.proceed();
     } catch (Throwable throwable) {
@@ -78,7 +83,7 @@ public class LoggingAspect {
       }
 
       long duration = (System.nanoTime() - startTime) / 1_000_000; // 밀리초
-      logger.info("[{}] {} completed in {} ms", requestId, methodName, duration);
+      logger.atLevel(level).log("[{}] {} completed in {} ms", requestId, methodName, duration);
     }
   }
 
