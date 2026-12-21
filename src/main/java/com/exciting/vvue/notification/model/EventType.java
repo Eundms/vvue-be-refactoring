@@ -5,7 +5,7 @@ import java.util.Optional;
 import lombok.Getter;
 
 public enum EventType {
-  TASTE_ISSUED(NotificationType.TASTE, "ISSUED", "BOTH", "오늘의 질문", "%s"),
+  TASTE_ISSUED(NotificationType.TASTE, "ISSUED", "BOTH", "", "%s"),
   TASTE_REVEALED(NotificationType.TASTE_REVEALED, "REVEALED", "PEER", "둘의 답", "%s도 답했어요. 같이 볼까요?"),
   LETTER_ARRIVED(NotificationType.LETTER,"LETTER","PEER","편지 도착","편지가 도착했어요."),
   VISIT_CHANGED(NotificationType.SCHEDULE, "PLACES", "PEER", "방문 장소 변경", "%s 방문 계획이 바뀌었어요."),

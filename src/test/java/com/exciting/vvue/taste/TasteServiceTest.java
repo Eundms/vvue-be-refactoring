@@ -67,7 +67,7 @@ class TasteServiceTest {
     db.update("insert into user(id,nickname) values(1,'바다'),(2,'구름'),(3,'별')");
     db.update("insert into married(id,first_id,second_id) values(1,1,2)");
     catalog.run(null);
-    at("2026-12-22");
+    at("2026-12-25");
     mvc = MockMvcBuilders.standaloneSetup(new TasteController(service))
         .setControllerAdvice(new GlobalExceptionHandler(null))
         .setCustomArgumentResolvers(new AuthenticatedUserArgumentResolver()).build();
@@ -79,21 +79,34 @@ class TasteServiceTest {
   }
 
   void at(String date) {
+    at(date, LocalTime.of(19, 30));
+  }
+
+  void at(String date, LocalTime time) {
     var zone = ZoneId.of("Asia/Seoul");
-    var instant = LocalDate.parse(date).atTime(19, 30).atZone(zone).toInstant();
+    var instant = LocalDate.parse(date).atTime(time).atZone(zone).toInstant();
     when(clock.withZone(zone)).thenReturn(Clock.fixed(instant, zone));
     when(clock.millis()).thenReturn(instant.toEpochMilli());
   }
 
   @Test
-  void publishesOneSharedQuestionPerSlotPerCoupleEvenOnConcurrentRetries() throws Exception {
+  void onlyFridayAt1930InSeoulIsScheduled() throws Exception {
     Scheduled schedule = TasteScheduler.class.getMethod("publish").getAnnotation(Scheduled.class);
     assertThat(schedule.zone()).isEqualTo("Asia/Seoul");
     var cron = CronExpression.parse(schedule.cron());
-    var tuesday = cron.next(LocalDateTime.parse("2026-12-21T00:00"));
-    assertThat(tuesday).isEqualTo("2026-12-22T19:30:00");
-    assertThat(cron.next(tuesday)).isEqualTo("2026-12-25T19:30:00");
+    var friday = cron.next(ZonedDateTime.parse("2026-12-21T00:00+09:00[Asia/Seoul]"));
+    assertThat(friday.toInstant()).isEqualTo(Instant.parse("2026-12-25T10:30:00Z"));
+    assertThat(cron.next(friday)).isEqualTo(friday.plusWeeks(1));
+    at("2026-12-22");
+    scheduler.publish();
+    at("2026-12-25", LocalTime.of(19, 29, 59));
+    scheduler.publish();
+    assertThat(count("taste_round")).isZero();
+    assertThat(count("vvue_notification")).isZero();
+  }
 
+  @Test
+  void publishesOneSharedQuestionPerSlotPerCoupleEvenOnConcurrentRetries() throws Exception {
     assertThat(service.current(1)).isEmpty();
     try (var pool = Executors.newFixedThreadPool(2)) {
       var a = pool.submit(scheduler::publish);
@@ -104,13 +117,21 @@ class TasteServiceTest {
     var one = service.current(1).orElseThrow();
     assertThat(service.current(2).orElseThrow().id()).isEqualTo(one.id());
     assertThat(one.question().id()).isEqualTo("Q114");
-    assertThat(one.issuedAt()).isEqualTo("2026-12-22T19:30:00");
+    assertThat(one.issuedAt()).isEqualTo("2026-12-25T19:30:00");
+    assertThat(db.queryForList("select title from vvue_notification", String.class))
+        .containsExactly("", "");
     assertThat(db.queryForList("select body from vvue_notification", String.class))
         .containsExactly(one.question().prompt(), one.question().prompt());
     assertThat(db.queryForList("select target_path from vvue_notification", String.class))
         .containsOnly("/taste-note/question/" + one.id());
 
-    at("2026-12-25");
+    at("2026-12-25", LocalTime.of(20, 0));
+    scheduler.publish();
+    at("2026-12-29");
+    scheduler.publish();
+    assertThat(count("taste_round")).isOne();
+    assertThat(count("vvue_notification")).isEqualTo(2);
+    at("2027-01-01");
     db.update("insert into user(id,nickname) values(4,'산')");
     db.update("insert into married(id,first_id,second_id) values(2,3,4)");
     scheduler.publish();
@@ -189,7 +210,7 @@ class TasteServiceTest {
     long first = service.current(1).orElseThrow().id();
     service.submit(1, first, new Submission(List.of(), "첫 장", ""));
     service.submit(2, first, new Submission(List.of(), "상대 첫 장", ""));
-    at("2026-12-25");
+    at("2027-01-01");
     scheduler.publish();
     long multi = service.current(1).orElseThrow().id();
     var unordered = new Submission(List.of("Q140-C", "Q140-A"), "", "");
@@ -198,7 +219,7 @@ class TasteServiceTest {
     assertThat(service.submit(1, multi, new Submission(List.of("Q140-A", "Q140-C"), "", "")).revealed()).isTrue();
     assertThat(db.queryForObject("select count(*) from taste_answer_item where rank_no is null", Integer.class))
         .isEqualTo(4);
-    at("2026-12-29");
+    at("2027-01-08");
     scheduler.publish();
     long id = service.current(1).orElseThrow().id();
     var a = new Submission(List.of("Q088-A", "Q088-B", "Q088-C"), "", "나");

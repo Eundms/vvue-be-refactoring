@@ -71,7 +71,7 @@ public class WebPushSender {
         db.queryForList(
             """
 select q.id,q.attempts,d.id device_id,d.endpoint,d.public_key,d.auth,
-       n.id notification_id,n.title,n.body,n.target_path,
+       n.id notification_id,n.notification_type,n.title,n.body,n.target_path,
        ((n.notification_type='LETTER' and coalesce(p.letter_push,true)=false)
         or (n.notification_type in ('TASTE','TASTE_REVEALED') and coalesce(p.taste_push,true)=false)) as suppressed,
        p.quiet_start,p.quiet_end
@@ -93,6 +93,8 @@ where q.available_at<=utc_timestamp(6) order by q.available_at,q.id limit 1 for 
       var payload =
           json.writeValueAsBytes(
               Map.of(
+                  "type",
+                  job.get("notification_type"),
                   "title",
                   job.get("title"),
                   "body",

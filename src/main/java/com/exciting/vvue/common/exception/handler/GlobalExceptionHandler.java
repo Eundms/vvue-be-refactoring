@@ -37,6 +37,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(VvueException.class)
     public ResponseEntity<ErrorResponse> handleVvueException(VvueException ex) {
+        // An EventSource client only accepts text/event-stream, not a JSON error body.
+        if (ex.getErrorCode() == ErrorCode.STREAM_LIMIT) {
+            return ResponseEntity.status(ex.getErrorCode().getHttpStatus()).build();
+        }
         log.warn("VvueException occurred: {} - {}", ex.getErrorCode().getCode(), ex.getMessage(), ex);
 
         String message = ex.getCustomMessage() != null

@@ -664,7 +664,37 @@ public class MemoryAddSelectTest {
     mockMvc.perform(get("/schedules/"+id).header("Authorization",peer))
         .andExpect(status().isOk()).andExpect(jsonPath("$.plannedPlaces[0]").value("극장"));
     createCalendarItem(peer, legacy);
+    createCalendarItem(owner, Map.of("scheduleName", "저녁 운동", "scheduleDate", "2026-12-21",
+        "repeatCycle", "NONREPEAT", "personal", true, "allDay", false,
+        "startTime", "19:00", "endTime", "20:00"));
+    var calendar = jdbcTemplate.queryForList("select * from schedule order by id");
+    var notifications = jdbcTemplate.queryForList("select id,notification_type from vvue_notification order by id");
+    assertThat(notifications).isNotEmpty();
+
+    // Rebuild the V23-only state in the disposable test database before applying V24 and V25.
+    for (String table : List.of("taste_answer_item", "taste_answer", "taste_round",
+        "taste_option", "taste_question_version")) jdbcTemplate.execute("drop table " + table);
+    jdbcTemplate.execute("alter table notification_preferences drop column taste_push");
+    jdbcTemplate.update("insert into notification_preferences(user_id,reminder_mask,letter_push) "
+        + "values(1,130,false) on duplicate key update reminder_mask=130,letter_push=false");
+    new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+        new org.springframework.core.io.ClassPathResource("db/migration/V24__taste_push.sql"),
+        new org.springframework.core.io.ClassPathResource("db/migration/V25__taste_notes.sql"))
+        .execute(jdbcTemplate.getDataSource());
+    catalog.run(null);
+    assertThat(jdbcTemplate.queryForObject("select count(*) from taste_question_version", Integer.class)).isEqualTo(100);
+    assertThat(jdbcTemplate.queryForList("select * from schedule order by id")).isEqualTo(calendar);
+    assertThat(jdbcTemplate.queryForList(links)).isEqualTo(linked);
+    assertThat(jdbcTemplate.queryForList("select id,notification_type from vvue_notification order by id"))
+        .isEqualTo(notifications);
+    assertThat(jdbcTemplate.queryForObject("select count(*) from notification_preferences "
+        + "where user_id=1 and reminder_mask=130 and letter_push=false and taste_push is null",
+        Integer.class)).isOne();
   }
+
+  @Autowired
+  @org.springframework.beans.factory.annotation.Qualifier("tasteCatalog")
+  private org.springframework.boot.ApplicationRunner catalog;
 
   private long createCalendarItem(String token, Object body) throws Exception {
     var response = mockMvc.perform(post("/schedules").header("Authorization",token)
@@ -740,6 +770,22 @@ public class MemoryAddSelectTest {
           .andExpect(jsonPath("$.schedules[0].scheduleResDto.id").value(allDay))
           .andExpect(jsonPath("$.schedules[1].scheduleResDto.id").value(lunch))
           .andExpect(jsonPath("$.schedules[2].scheduleResDto.id").value(evening));
+    }
+  }
+
+  @Autowired
+  private com.exciting.vvue.common.stream.StreamCapacity capacity;
+
+  @Test
+  void tasteNotificationStreamReturns429WhenAllUserSlotsAreBusy() throws Exception {
+    var slots = java.util.stream.IntStream.range(0, 8).mapToObj(i -> capacity.acquire(1L)).toList();
+    try {
+      mockMvc.perform(get("/notify/stream").accept("text/event-stream")
+              .header("Authorization", authed.get(1L).getAccessToken()))
+          .andExpect(status().isTooManyRequests())
+          .andExpect(result -> assertThat(result.getResponse().getContentAsByteArray()).isEmpty());
+    } finally {
+      slots.forEach(Runnable::run);
     }
   }
 }
