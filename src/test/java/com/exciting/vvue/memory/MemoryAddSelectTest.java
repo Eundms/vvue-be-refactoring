@@ -772,4 +772,20 @@ public class MemoryAddSelectTest {
           .andExpect(jsonPath("$.schedules[2].scheduleResDto.id").value(evening));
     }
   }
+
+  @Autowired
+  private com.exciting.vvue.common.stream.StreamCapacity capacity;
+
+  @Test
+  void tasteNotificationStreamReturns429WhenAllUserSlotsAreBusy() throws Exception {
+    var slots = java.util.stream.IntStream.range(0, 8).mapToObj(i -> capacity.acquire(1L)).toList();
+    try {
+      mockMvc.perform(get("/notify/stream").accept("text/event-stream")
+              .header("Authorization", authed.get(1L).getAccessToken()))
+          .andExpect(status().isTooManyRequests())
+          .andExpect(result -> assertThat(result.getResponse().getContentAsByteArray()).isEmpty());
+    } finally {
+      slots.forEach(Runnable::run);
+    }
+  }
 }
