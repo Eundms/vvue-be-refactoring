@@ -112,6 +112,59 @@ public class MemoryAddSelectTest {
   private com.exciting.vvue.notification.repository.jpa.VvueNotificationJpaRepository notices;
 
   @Test
+  void sharedVisitOnlyLocksWhenRequestedAndOpensForBothAfterReply() throws Exception {
+    var writer = authed.get(1L).getAccessToken();
+    var peer = authed.get(2L).getAccessToken();
+    for (boolean locked : List.of(false, true)) {
+      var date = locked ? "2025-11-10" : "2025-11-11";
+      var schedule = createCalendarItem(writer, Map.of("scheduleName","산책","scheduleDate",date,
+          "repeatCycle","NONREPEAT"));
+      var body = Map.of("scheduleId",schedule,"scheduleName","산책","scheduleDate",date,
+          "comment","첫 기록","placeMemories",List.of(Map.of("place",places.getFirst(),
+              "rating",5,"comment","산책 기록","pictureIds",List.of())));
+      var saved = mockMvc.perform(post(locked ? "/memory/letters" : "/memory")
+          .header("Authorization",writer).contentType("application/json")
+          .content(objectMapper.writeValueAsBytes(body))).andExpect(status().isOk()).andReturn();
+      var id = objectMapper.readTree(saved.getResponse().getContentAsByteArray()).get("memoryId").asLong();
+      var path = "/memory/" + id;
+      mockMvc.perform(get(path).header("Authorization",writer)).andExpect(status().isOk())
+          .andExpect(jsonPath("$.userMemories[0].comment").value("첫 기록"));
+      var before = mockMvc.perform(get(path).header("Authorization",peer)).andExpect(status().isOk());
+      if (locked) {
+        before.andExpect(jsonPath("$.letterSender").isNotEmpty())
+            .andExpect(jsonPath("$.userMemories").isEmpty()).andExpect(jsonPath("$.placeMemories").isEmpty());
+        // The calendar also offers the ordinary editor to the second writer.
+        var placeOnly = new HashMap<>(body);
+        for (String blank : List.of("", "   ")) {
+          placeOnly.put("comment", blank);
+          mockMvc.perform(post("/memory").header("Authorization", peer).contentType("application/json")
+              .content(objectMapper.writeValueAsBytes(placeOnly))).andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(get(path).header("Authorization",peer)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.letterSender").isNotEmpty())
+            .andExpect(jsonPath("$.userMemories").isEmpty()).andExpect(jsonPath("$.placeMemories").isEmpty());
+        mockMvc.perform(post(path+"/reply").header("Authorization",peer).contentType("application/json")
+            .content(objectMapper.writeValueAsBytes(Map.of("comment","답장")))).andExpect(status().isOk());
+      } else {
+        before.andExpect(jsonPath("$.letterSender").doesNotExist())
+            .andExpect(jsonPath("$.userMemories[0].comment").value("첫 기록"))
+            .andExpect(jsonPath("$.placeMemories.length()").value(1));
+        mockMvc.perform(post("/memory").header("Authorization",peer).contentType("application/json")
+            .content(objectMapper.writeValueAsBytes(Map.of("scheduleId",schedule,"scheduleName","산책",
+                "scheduleDate",date,"comment","답장")))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.memoryId").value((int) id));
+      }
+      for (var token : List.of(writer,peer)) {
+        mockMvc.perform(get(path).header("Authorization",token)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.letterSender").doesNotExist())
+            .andExpect(jsonPath("$.userMemories[*].comment").value(
+                org.hamcrest.Matchers.containsInAnyOrder("첫 기록","답장")))
+            .andExpect(jsonPath("$.placeMemories.length()").value(1));
+      }
+    }
+  }
+
+  @Test
   void changingTheRulePreservesTheFirstVisitAndItsMemory() throws Exception {
     var token = authed.get(1L).getAccessToken();
     var initial = Map.of("scheduleName","성수 데이트","scheduleDate","2025-12-06",
