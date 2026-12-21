@@ -34,11 +34,31 @@ public class Schedule {
   private Long id;
   @Column(name = "personal_owner_id")
   private Long personalOwnerId;
+  @Column(name = "start_time")
+  private java.time.LocalTime startTime;
+  @Column(name = "end_time")
+  private java.time.LocalTime endTime;
 
   public void checkEditor(Long userId) {
     if (personalOwnerId != null && !personalOwnerId.equals(userId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
+  }
+
+  private void applyTime(ScheduleReqDto request) {
+    var start = request.getStartTime();
+    var end = request.getEndTime();
+    if (request.getAllDay() == null && start == null && end == null) return;
+    if (Boolean.TRUE.equals(request.getAllDay())) {
+      startTime = null;
+      endTime = null;
+      return;
+    }
+    if (start == null || (end != null && !end.isAfter(start))) {
+      throw new VvueException(ErrorCode.BAD_REQUEST);
+    }
+    startTime = start;
+    endTime = end;
   }
 
   @ManyToOne(fetch = FetchType.LAZY)
@@ -147,6 +167,7 @@ public class Schedule {
       if (userId == null) throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
       schedule.personalOwnerId = userId;
     }
+    schedule.applyTime(scheduleReqDto);
     return schedule;
   }
 
@@ -188,6 +209,7 @@ public class Schedule {
     if (scheduleReqDto.getPersonal() != null && scheduleReqDto.getPersonal() != (personalOwnerId != null)) {
       throw new VvueException(ErrorCode.BAD_REQUEST);
     }
+    applyTime(scheduleReqDto);
     if (repeatCycle == RepeatCycle.NONREPEAT && scheduleReqDto.getRepeatCycle() == RepeatCycle.NONREPEAT) {
       var visit = visitOn(scheduleDate);
       if (visit != null) visit.moveTo(scheduleReqDto.getScheduleDate());

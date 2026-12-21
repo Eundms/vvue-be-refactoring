@@ -100,6 +100,8 @@ public class ScheduleController implements ScheduleApi {
     if (schedule.getPersonalOwnerId() != null) return ScheduleIdResDto.of(schedule.getId());
     Long peerId = married.getPeerId(userId);
     boolean metadataChanged = !before.getScheduleName().equals(schedule.getScheduleName())
+        || !java.util.Objects.equals(before.getStartTime(), java.util.Objects.toString(schedule.getStartTime(), null))
+        || !java.util.Objects.equals(before.getEndTime(), java.util.Objects.toString(schedule.getEndTime(), null))
         || !before.getScheduleDate().equals(schedule.getScheduleDate().toString())
         || before.getRepeatCycle() != schedule.getRepeatCycle();
     if (!metadataChanged) {

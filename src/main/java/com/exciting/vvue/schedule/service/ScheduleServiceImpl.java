@@ -252,6 +252,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     return
         scheduleRepository.findCalendarCandidates(marriedId, date, date).stream()
             .filter(schedule -> ScheduleOccurrences.occursOn(schedule, date))
+            .sorted(Comparator.comparing(Schedule::getStartTime, Comparator.nullsFirst(Comparator.naturalOrder())))
             .map(schedule -> ScheduleResDto.forVisit(schedule, date))
             .map(
                 scheduleResDto -> {
