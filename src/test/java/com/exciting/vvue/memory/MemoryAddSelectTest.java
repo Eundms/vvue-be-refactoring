@@ -719,4 +719,27 @@ public class MemoryAddSelectTest {
     mockMvc.perform(get(url).header("Authorization",peer)).andExpect(jsonPath("$.startTime").isEmpty());
     mockMvc.perform(delete(url).header("Authorization",owner)).andExpect(status().isOk());
   }
+
+  @Test
+  void dailyCalendarOrdersBothOwnersByTimeAfterAllDay() throws Exception {
+    var first = authed.get(1L).getAccessToken();
+    var second = authed.get(2L).getAccessToken();
+    var date = "2027-02-05";
+    var shared = Map.of("scheduleName", "산책", "scheduleDate", date, "repeatCycle", "NONREPEAT");
+    var timed = new HashMap<String, Object>(shared);
+    timed.put("personal", true);
+    timed.put("allDay", false);
+    timed.put("startTime", "19:00");
+    long evening = createCalendarItem(first, timed);
+    timed.put("startTime", "12:00");
+    long lunch = createCalendarItem(second, timed);
+    long allDay = createCalendarItem(first, shared);
+    for (var viewer : List.of(first, second)) {
+      mockMvc.perform(get("/schedules/calendar-daily").param("date", date).header("Authorization", viewer))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.schedules[0].scheduleResDto.id").value(allDay))
+          .andExpect(jsonPath("$.schedules[1].scheduleResDto.id").value(lunch))
+          .andExpect(jsonPath("$.schedules[2].scheduleResDto.id").value(evening));
+    }
+  }
 }
