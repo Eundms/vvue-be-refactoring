@@ -5,6 +5,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import com.exciting.vvue.picture.service.CloudFrontService;
 import com.exciting.vvue.auth.model.OAuthUserInfo;
 import com.exciting.vvue.auth.service.KeycloakVerifier;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -631,4 +633,90 @@ public class MemoryAddSelectTest {
     );
   }
 
+  @Test
+  void calendarMigrationPreservesLinkedVisitsAndLegacyWrites() throws Exception {
+    String owner = authed.get(1L).getAccessToken();
+    String peer = authed.get(2L).getAccessToken();
+    var legacy = Map.of("scheduleName","영화", "scheduleDate","2024-02-17",
+        "repeatCycle","MONTHLY","plannedStops",List.of(Map.of("name","극장")));
+    long id = createCalendarItem(owner, legacy);
+    mockMvc.perform(post("/memory").header("Authorization",owner).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(Map.of("scheduleId",id,"scheduleName","영화",
+            "scheduleDate","2024-02-17","comment","함께 본 영화")))).andExpect(status().isOk());
+    // Reconstruct the pre-V23 shape only inside this disposable MySQL container.
+    jdbcTemplate.execute("ALTER TABLE schedule DROP COLUMN personal_owner_id, DROP COLUMN start_time, DROP COLUMN end_time");
+    var before = jdbcTemplate.queryForList("select * from schedule order by id");
+    var links = "select s.id,r.rule_position,o.id as visit,v.name,m.id as memory from schedule s "
+        + "join schedule_rule r on r.schedule_id=s.id join schedule_occurrence o on o.series_id=s.id "
+        + "join visit_stop v on v.occurrence_id=o.id join schedulememory m on m.occurrence_id=o.id";
+    var linked = jdbcTemplate.queryForList(links);
+    assertThat(linked).isNotEmpty();
+    jdbcTemplate.execute(Files.readString(Paths.get("src/main/resources/db/migration/V23__calendar_owner_time.sql")));
+    var after = jdbcTemplate.queryForList("select * from schedule order by id");
+    for (var row : after) {
+      for (var column : List.of("personal_owner_id", "start_time", "end_time")) {
+        assertThat(row).containsKey(column);
+        assertThat(row.remove(column)).isNull();
+      }
+    }
+    assertThat(after).isEqualTo(before);
+    assertThat(jdbcTemplate.queryForList(links)).isEqualTo(linked);
+    mockMvc.perform(get("/schedules/"+id).header("Authorization",peer))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.plannedPlaces[0]").value("극장"));
+    createCalendarItem(peer, legacy);
+  }
+
+  private long createCalendarItem(String token, Object body) throws Exception {
+    var response = mockMvc.perform(post("/schedules").header("Authorization",token)
+        .contentType("application/json").content(objectMapper.writeValueAsBytes(body)))
+        .andExpect(status().isOk()).andReturn().getResponse();
+    return objectMapper.readTree(response.getContentAsByteArray()).get("scheduleId").asLong();
+  }
+
+  @Test
+  void personalCalendarPermissionsAndTimes() throws Exception {
+    var owner = authed.get(1L).getAccessToken();
+    var peer = authed.get(2L).getAccessToken();
+    String date = "2024-02-17";
+    var legacy = Map.of("scheduleName","약속","scheduleDate",date,"repeatCycle","MONTHLY");
+    var body = new HashMap<String,Object>(legacy);
+    body.put("personal",true);
+    body.put("allDay",false);
+    body.put("startTime","00:00");
+    body.put("endTime","01:00");
+    long notifications = notices.count();
+    long id = createCalendarItem(owner,body);
+    String url = "/schedules/"+id;
+    mockMvc.perform(get(url).header("Authorization",peer)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.personalOwnerId").value(1)).andExpect(jsonPath("$.startTime").value("00:00"));
+    mockMvc.perform(put(url).header("Authorization",peer).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(legacy))).andExpect(status().isForbidden());
+    mockMvc.perform(delete(url).header("Authorization",peer)).andExpect(status().isForbidden());
+    mockMvc.perform(put(url+"/visits/"+date).header("Authorization",peer).contentType("application/json")
+        .content("{\"plannedStops\":[]}")).andExpect(status().isForbidden());
+    mockMvc.perform(post("/memory").header("Authorization",owner).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(Map.of("scheduleId",id,"scheduleDate",date,
+            "scheduleName","약속","comment","개인")))).andExpect(status().isForbidden());
+    mockMvc.perform(put(url).header("Authorization",owner).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(legacy))).andExpect(status().isOk());
+    mockMvc.perform(get(url+"/visits/2024-03-17").header("Authorization",peer))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.endTime").value("01:00"));
+    assertThat(notices.count()).isEqualTo(notifications);
+    long shared = createCalendarItem(peer,legacy);
+    mockMvc.perform(get("/schedules/calendar-daily?date="+date).header("Authorization",peer))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.schedules[0].scheduleResDto.id").value(shared));
+    mockMvc.perform(get("/schedules/calendar?year=2024&month=2").header("Authorization",peer))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.ownerSlots['2024-02-17'].length()").value(2));
+    body.put("startTime","02:00");
+    mockMvc.perform(put(url).header("Authorization",owner).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(body))).andExpect(status().isBadRequest());
+    body.remove("endTime");
+    mockMvc.perform(put(url).header("Authorization",owner).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(body))).andExpect(status().isOk());
+    body.put("allDay",true);
+    mockMvc.perform(put(url).header("Authorization",owner).contentType("application/json")
+        .content(objectMapper.writeValueAsBytes(body))).andExpect(status().isOk());
+    mockMvc.perform(get(url).header("Authorization",peer)).andExpect(jsonPath("$.startTime").isEmpty());
+    mockMvc.perform(delete(url).header("Authorization",owner)).andExpect(status().isOk());
+  }
 }
