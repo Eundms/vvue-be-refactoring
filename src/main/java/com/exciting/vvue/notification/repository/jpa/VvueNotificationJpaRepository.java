@@ -41,6 +41,10 @@ public interface VvueNotificationJpaRepository extends JpaRepository<VvueNotific
 
   boolean existsByReceiverIdAndIdLessThan(Long userId, long before);
 
+  @Modifying
+  @Query("update VvueNotification n set n.isRead=true where n.receiverId=:userId and n.targetPath=:targetPath and n.isRead=false")
+  void readTarget(Long userId, String targetPath);
+
   @Modifying(clearAutomatically = true)
   @Query("update VvueNotification vn set vn.isRead = true where vn.receiverId=:userId and vn.isRead = false")
   void readAllUnReadNotify(Long userId);

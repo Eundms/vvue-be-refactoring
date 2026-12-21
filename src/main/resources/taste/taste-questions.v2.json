@@ -1,0 +1,3237 @@
+{
+  "version": 2,
+  "topics": {
+    "TASTE": "취향",
+    "MEMORY": "둘만의 추억",
+    "AFFECTION": "감정과 애정 표현",
+    "LIFE": "생활과 가치관"
+  },
+  "delivery": {
+    "timeZone": "Asia/Seoul",
+    "weekdays": [
+      "TUESDAY",
+      "FRIDAY"
+    ],
+    "localTime": "19:30",
+    "order": [
+      "Q114",
+      "Q140",
+      "Q088",
+      "Q110",
+      "Q004",
+      "Q041",
+      "Q101",
+      "Q109",
+      "Q002",
+      "Q045",
+      "Q116",
+      "Q011",
+      "Q083",
+      "Q008",
+      "Q136",
+      "Q001",
+      "Q113",
+      "Q028",
+      "Q076",
+      "Q044",
+      "Q035",
+      "Q117",
+      "Q077",
+      "Q025",
+      "Q043",
+      "Q006",
+      "Q112",
+      "Q103",
+      "Q042",
+      "Q026",
+      "Q120",
+      "Q142",
+      "Q016",
+      "Q046",
+      "Q105",
+      "Q115",
+      "Q031",
+      "Q134",
+      "Q119",
+      "Q144",
+      "Q086",
+      "Q111",
+      "Q048",
+      "Q097",
+      "Q137",
+      "Q078",
+      "Q122",
+      "Q049",
+      "Q102",
+      "Q121",
+      "Q147",
+      "Q093",
+      "Q047",
+      "Q096",
+      "Q125",
+      "Q104",
+      "Q143",
+      "Q012",
+      "Q084",
+      "Q131",
+      "Q017",
+      "Q127",
+      "Q145",
+      "Q021",
+      "Q138",
+      "Q063",
+      "Q053",
+      "Q118",
+      "Q080",
+      "Q128",
+      "Q106",
+      "Q148",
+      "Q123",
+      "Q009",
+      "Q050",
+      "Q058",
+      "Q124",
+      "Q094",
+      "Q146",
+      "Q082",
+      "Q057",
+      "Q126",
+      "Q014",
+      "Q135",
+      "Q108",
+      "Q133",
+      "Q061",
+      "Q107",
+      "Q051",
+      "Q141",
+      "Q129",
+      "Q015",
+      "Q149",
+      "Q059",
+      "Q132",
+      "Q024",
+      "Q139",
+      "Q020",
+      "Q150",
+      "Q130"
+    ]
+  },
+  "questions": [
+    {
+      "id": "Q001",
+      "topic": "TASTE",
+      "noteTitle": "약속 없는 주말엔",
+      "prompt": "약속 없는 주말엔 뭐 하면서 쉬고 싶어?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q001-A",
+          "text": "집에서 뒹굴기",
+          "emoji": "🏠"
+        },
+        {
+          "id": "Q001-B",
+          "text": "카페 가기",
+          "emoji": "☕"
+        },
+        {
+          "id": "Q001-C",
+          "text": "공원 산책",
+          "emoji": "🌳"
+        },
+        {
+          "id": "Q001-D",
+          "text": "즉흥 드라이브",
+          "emoji": "🚗"
+        }
+      ]
+    },
+    {
+      "id": "Q002",
+      "topic": "TASTE",
+      "noteTitle": "카페에서 좋아하는 자리",
+      "prompt": "둘이 카페에 가면 어느 자리에 앉고 싶어?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q002-A",
+          "text": "햇살 드는 창가",
+          "emoji": "🪟"
+        },
+        {
+          "id": "Q002-B",
+          "text": "푹신한 소파",
+          "emoji": "🛋️"
+        },
+        {
+          "id": "Q002-C",
+          "text": "바깥 테라스",
+          "emoji": "🌿"
+        },
+        {
+          "id": "Q002-D",
+          "text": "조용한 구석",
+          "emoji": "🤫"
+        }
+      ]
+    },
+    {
+      "id": "Q004",
+      "topic": "TASTE",
+      "noteTitle": "짧은 저녁 데이트",
+      "prompt": "퇴근하고 짧게 만나는 날, 같이 뭘 하고 싶어?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q004-A",
+          "text": "분식집 들르기",
+          "emoji": "🍢"
+        },
+        {
+          "id": "Q004-B",
+          "text": "손잡고 한 바퀴",
+          "emoji": "🚶"
+        },
+        {
+          "id": "Q004-C",
+          "text": "마트 구경",
+          "emoji": "🛒"
+        },
+        {
+          "id": "Q004-D",
+          "text": "노을 보기",
+          "emoji": "🌇"
+        }
+      ]
+    },
+    {
+      "id": "Q006",
+      "topic": "TASTE",
+      "noteTitle": "좋아하는 산책길",
+      "prompt": "둘이 얘기하며 걷고 싶은 길은 어디야?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q006-A",
+          "text": "강변",
+          "emoji": "🌊"
+        },
+        {
+          "id": "Q006-B",
+          "text": "나무 그늘",
+          "emoji": "🌳"
+        },
+        {
+          "id": "Q006-C",
+          "text": "골목길",
+          "emoji": "🏘️"
+        },
+        {
+          "id": "Q006-D",
+          "text": "밤바다",
+          "emoji": "🌙"
+        }
+      ]
+    },
+    {
+      "id": "Q008",
+      "topic": "TASTE",
+      "noteTitle": "같이 배우고 싶은 것",
+      "prompt": "둘이 공방에 가면 어떤 걸 만들어 보고 싶어?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q008-A",
+          "text": "커플 컵",
+          "emoji": "🏺"
+        },
+        {
+          "id": "Q008-B",
+          "text": "작은 케이크",
+          "emoji": "🍰"
+        },
+        {
+          "id": "Q008-C",
+          "text": "향수",
+          "emoji": "🧴"
+        },
+        {
+          "id": "Q008-D",
+          "text": "나무 소품",
+          "emoji": "🪵"
+        }
+      ]
+    },
+    {
+      "id": "Q009",
+      "topic": "TASTE",
+      "noteTitle": "전시를 보는 방법",
+      "prompt": "전시를 어떻게 볼 때 제일 재밌어?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q009-A",
+          "text": "같이 감상 나누기",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q009-B",
+          "text": "따로 보고 만나기",
+          "emoji": "🧍"
+        },
+        {
+          "id": "Q009-C",
+          "text": "해설 들으며 보기",
+          "emoji": "🎧"
+        },
+        {
+          "id": "Q009-D",
+          "text": "마음에 든 작품만 오래 보기",
+          "emoji": "🖼️"
+        }
+      ]
+    },
+    {
+      "id": "Q011",
+      "topic": "TASTE",
+      "noteTitle": "피크닉에 챙길 것",
+      "prompt": "소풍 가방에 꼭 챙기고 싶은 것부터 골라 볼래?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 2,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q011-A",
+          "text": "도시락",
+          "emoji": "🍱"
+        },
+        {
+          "id": "Q011-B",
+          "text": "작은 스피커",
+          "emoji": "🔊"
+        },
+        {
+          "id": "Q011-C",
+          "text": "책",
+          "emoji": "📖"
+        },
+        {
+          "id": "Q011-D",
+          "text": "낮잠 베개",
+          "emoji": "💤"
+        }
+      ]
+    },
+    {
+      "id": "Q012",
+      "topic": "TASTE",
+      "noteTitle": "같이 움직이는 날",
+      "prompt": "가볍게 땀을 내고 싶을 때 뭘 같이 할까?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q012-A",
+          "text": "배드민턴",
+          "emoji": "🏸"
+        },
+        {
+          "id": "Q012-B",
+          "text": "자전거",
+          "emoji": "🚲"
+        },
+        {
+          "id": "Q012-C",
+          "text": "뒷산 오르기",
+          "emoji": "⛰️"
+        },
+        {
+          "id": "Q012-D",
+          "text": "거실 스트레칭",
+          "emoji": "🧘"
+        }
+      ]
+    },
+    {
+      "id": "Q014",
+      "topic": "TASTE",
+      "noteTitle": "줄이 긴 맛집 앞에서",
+      "prompt": "가고 싶던 식당에 한 시간 줄이 있으면 어떻게 할까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q014-A",
+          "text": "줄 서서 수다 떨기",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q014-B",
+          "text": "대기 걸고 산책",
+          "emoji": "🚶"
+        },
+        {
+          "id": "Q014-C",
+          "text": "다른 식당 찾기",
+          "emoji": "🥘"
+        },
+        {
+          "id": "Q014-D",
+          "text": "다음에 예약하기",
+          "emoji": "📅"
+        }
+      ]
+    },
+    {
+      "id": "Q015",
+      "topic": "TASTE",
+      "noteTitle": "사진을 남기는 방식",
+      "prompt": "데이트가 끝나고 어떤 사진들이 남으면 좋겠어?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q015-A",
+          "text": "자연스러운 내 모습",
+          "emoji": "📷"
+        },
+        {
+          "id": "Q015-B",
+          "text": "둘이 찍은 사진",
+          "emoji": "👫"
+        },
+        {
+          "id": "Q015-C",
+          "text": "그날의 풍경",
+          "emoji": "🌅"
+        },
+        {
+          "id": "Q015-D",
+          "text": "같이 먹은 음식",
+          "emoji": "🍽️"
+        }
+      ]
+    },
+    {
+      "id": "Q016",
+      "topic": "TASTE",
+      "noteTitle": "집에서 놀 때",
+      "prompt": "거실에서 둘이 보내는 오후엔 뭐가 끌려?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q016-A",
+          "text": "보드게임",
+          "emoji": "🎲"
+        },
+        {
+          "id": "Q016-B",
+          "text": "퍼즐",
+          "emoji": "🧩"
+        },
+        {
+          "id": "Q016-C",
+          "text": "같이 요리하기",
+          "emoji": "🍳"
+        },
+        {
+          "id": "Q016-D",
+          "text": "각자 취미 즐기기",
+          "emoji": "🎧"
+        }
+      ]
+    },
+    {
+      "id": "Q017",
+      "topic": "TASTE",
+      "noteTitle": "공연을 고른다면",
+      "prompt": "어떤 공연을 나랑 같이 보러 가고 싶어?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q017-A",
+          "text": "밴드 공연",
+          "emoji": "🎸"
+        },
+        {
+          "id": "Q017-B",
+          "text": "뮤지컬",
+          "emoji": "🎭"
+        },
+        {
+          "id": "Q017-C",
+          "text": "작은 재즈 공연",
+          "emoji": "🎷"
+        },
+        {
+          "id": "Q017-D",
+          "text": "코미디 공연",
+          "emoji": "🎤"
+        }
+      ]
+    },
+    {
+      "id": "Q020",
+      "topic": "TASTE",
+      "noteTitle": "헤어지기 아쉬울 때",
+      "prompt": "집에 가기 전 20분이 더 생겼어. 뭐 할까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q020-A",
+          "text": "한 정거장 걷기",
+          "emoji": "🚶"
+        },
+        {
+          "id": "Q020-B",
+          "text": "포토 부스 들르기",
+          "emoji": "📸"
+        },
+        {
+          "id": "Q020-C",
+          "text": "따뜻한 음료 한 잔",
+          "emoji": "🍵"
+        },
+        {
+          "id": "Q020-D",
+          "text": "벤치에서 수다",
+          "emoji": "🪑"
+        }
+      ]
+    },
+    {
+      "id": "Q021",
+      "topic": "TASTE",
+      "noteTitle": "늦잠 잔 날 첫 끼",
+      "prompt": "주말에 일어나 보니 열한 시야. 뭐 먹고 싶어?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q021-A",
+          "text": "든든한 한식",
+          "emoji": "🍚"
+        },
+        {
+          "id": "Q021-B",
+          "text": "빵과 달걀",
+          "emoji": "🍳"
+        },
+        {
+          "id": "Q021-C",
+          "text": "시원한 면",
+          "emoji": "🍜"
+        },
+        {
+          "id": "Q021-D",
+          "text": "가볍게 과일",
+          "emoji": "🍇"
+        }
+      ]
+    },
+    {
+      "id": "Q101",
+      "topic": "TASTE",
+      "noteTitle": "떡볶이 맵기",
+      "prompt": "우리 둘이 먹을 떡볶이, 얼마나 맵게 할까?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q101-A",
+          "emoji": "🍯",
+          "text": "달달한 순한 맛",
+          "value": 1
+        },
+        {
+          "id": "Q101-B",
+          "emoji": "🌱",
+          "text": "아주 살짝 매콤하게",
+          "value": 2
+        },
+        {
+          "id": "Q101-C",
+          "emoji": "🌶️",
+          "text": "적당히 칼칼하게",
+          "value": 3
+        },
+        {
+          "id": "Q101-D",
+          "emoji": "🥵",
+          "text": "이마에 땀날 만큼",
+          "value": 4
+        },
+        {
+          "id": "Q101-E",
+          "emoji": "🔥",
+          "text": "눈물 쏙 빠지게",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q024",
+      "topic": "TASTE",
+      "noteTitle": "좋아하는 케이크",
+      "prompt": "작은 조각 케이크 하나를 고르면 무슨 맛이야?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q024-A",
+          "text": "생크림 딸기",
+          "emoji": "🍓"
+        },
+        {
+          "id": "Q024-B",
+          "text": "진한 초콜릿",
+          "emoji": "🍫"
+        },
+        {
+          "id": "Q024-C",
+          "text": "치즈",
+          "emoji": "🧀"
+        },
+        {
+          "id": "Q024-D",
+          "text": "고구마",
+          "emoji": "🍠"
+        }
+      ]
+    },
+    {
+      "id": "Q025",
+      "topic": "TASTE",
+      "noteTitle": "식당을 고르는 기준",
+      "prompt": "저녁 먹을 곳을 정할 때 뭘 가장 중요하게 봐?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 3,
+        "maxPicks": 3,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q025-A",
+          "text": "먹고 싶은 메뉴",
+          "emoji": "🍽️"
+        },
+        {
+          "id": "Q025-B",
+          "text": "조용한 분위기",
+          "emoji": "🤫"
+        },
+        {
+          "id": "Q025-C",
+          "text": "편한 좌석",
+          "emoji": "🛋️"
+        },
+        {
+          "id": "Q025-D",
+          "text": "가까운 거리",
+          "emoji": "📍"
+        }
+      ]
+    },
+    {
+      "id": "Q026",
+      "topic": "TASTE",
+      "noteTitle": "편의점 야식",
+      "prompt": "나 지금 편의점이야. 같이 먹을 야식 골라 줄래?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q026-A",
+          "text": "컵라면",
+          "emoji": "🍜"
+        },
+        {
+          "id": "Q026-B",
+          "text": "삼각김밥",
+          "emoji": "🍙"
+        },
+        {
+          "id": "Q026-C",
+          "text": "감자칩",
+          "emoji": "🥔"
+        },
+        {
+          "id": "Q026-D",
+          "text": "아이스크림",
+          "emoji": "🍦"
+        }
+      ]
+    },
+    {
+      "id": "Q028",
+      "topic": "TASTE",
+      "noteTitle": "추운 날 먹고 싶은 것",
+      "prompt": "손이 시린 날 길에서 무슨 냄새가 나면 멈춰?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q028-A",
+          "text": "붕어빵",
+          "emoji": "🐟"
+        },
+        {
+          "id": "Q028-B",
+          "text": "군고구마",
+          "emoji": "🍠"
+        },
+        {
+          "id": "Q028-C",
+          "text": "어묵 국물",
+          "emoji": "🍢"
+        },
+        {
+          "id": "Q028-D",
+          "text": "호떡",
+          "emoji": "🥞"
+        }
+      ]
+    },
+    {
+      "id": "Q031",
+      "topic": "TASTE",
+      "noteTitle": "카페에서 자주 고르는 맛",
+      "prompt": "새로 생긴 카페에 가면 어떤 음료부터 봐?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q031-A",
+          "text": "깔끔한 커피",
+          "emoji": "☕"
+        },
+        {
+          "id": "Q031-B",
+          "text": "고소한 라테",
+          "emoji": "🥛"
+        },
+        {
+          "id": "Q031-C",
+          "text": "상큼한 에이드",
+          "emoji": "🍋"
+        },
+        {
+          "id": "Q031-D",
+          "text": "향긋한 차",
+          "emoji": "🍵"
+        }
+      ]
+    },
+    {
+      "id": "Q035",
+      "topic": "TASTE",
+      "noteTitle": "간식의 식감",
+      "prompt": "간식은 어떤 식감에 손이 가?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q035-A",
+          "text": "바삭바삭",
+          "emoji": "🍪"
+        },
+        {
+          "id": "Q035-B",
+          "text": "꾸덕꾸덕",
+          "emoji": "🍫"
+        },
+        {
+          "id": "Q035-C",
+          "text": "쫀득쫀득",
+          "emoji": "🍡"
+        },
+        {
+          "id": "Q035-D",
+          "text": "폭신폭신",
+          "emoji": "🍞"
+        }
+      ]
+    },
+    {
+      "id": "Q102",
+      "topic": "TASTE",
+      "noteTitle": "어릴 적 그 맛",
+      "prompt": "어릴 때 먹던 것 중에 나한테 꼭 맛보여 주고 싶은 건 뭐야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q103",
+      "topic": "TASTE",
+      "noteTitle": "내 마음속 단골집",
+      "prompt": "내가 네 동네에 놀러 가면 제일 먼저 어디로 데려갈 거야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q057",
+      "topic": "TASTE",
+      "noteTitle": "선물을 고를 때",
+      "prompt": "네 선물을 준비할 때 어떤 방식이 좋아?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q057-A",
+          "text": "평소 얘기한 걸 기억해 두기",
+          "emoji": "💭"
+        },
+        {
+          "id": "Q057-B",
+          "text": "같이 고르기",
+          "emoji": "🛍️"
+        },
+        {
+          "id": "Q057-C",
+          "text": "목록에서 골라주기",
+          "emoji": "📝"
+        },
+        {
+          "id": "Q057-D",
+          "text": "깜짝 선물",
+          "emoji": "🎁"
+        }
+      ]
+    },
+    {
+      "id": "Q058",
+      "topic": "TASTE",
+      "noteTitle": "작은 선물",
+      "prompt": "집에 오는 길에 뭘 사 오면 제일 반가울까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q058-A",
+          "text": "꽃 한 송이",
+          "emoji": "🌷"
+        },
+        {
+          "id": "Q058-B",
+          "text": "좋아하는 간식",
+          "emoji": "🍪"
+        },
+        {
+          "id": "Q058-C",
+          "text": "귀여운 문구",
+          "emoji": "✏️"
+        },
+        {
+          "id": "Q058-D",
+          "text": "읽어보라던 책",
+          "emoji": "📖"
+        }
+      ]
+    },
+    {
+      "id": "Q059",
+      "topic": "TASTE",
+      "noteTitle": "기념일을 보내는 법",
+      "prompt": "이번 기념일에 꼭 하고 싶은 것부터 골라 줄래?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 2,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q059-A",
+          "text": "처음 만난 곳 가기",
+          "emoji": "📍"
+        },
+        {
+          "id": "Q059-B",
+          "text": "사진 한 장 남기기",
+          "emoji": "📸"
+        },
+        {
+          "id": "Q059-C",
+          "text": "편지 주고받기",
+          "emoji": "💌"
+        },
+        {
+          "id": "Q059-D",
+          "text": "새로운 곳 여행하기",
+          "emoji": "🧳"
+        }
+      ]
+    },
+    {
+      "id": "Q063",
+      "topic": "TASTE",
+      "noteTitle": "둘이 맞추고 싶은 물건",
+      "prompt": "우리 둘만 알아보는 물건을 맞춘다면?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q063-A",
+          "text": "작은 키링",
+          "emoji": "🔑"
+        },
+        {
+          "id": "Q063-B",
+          "text": "반지",
+          "emoji": "💍"
+        },
+        {
+          "id": "Q063-C",
+          "text": "잠옷",
+          "emoji": "🛌"
+        },
+        {
+          "id": "Q063-D",
+          "text": "머그잔",
+          "emoji": "☕"
+        }
+      ]
+    },
+    {
+      "id": "Q104",
+      "topic": "TASTE",
+      "noteTitle": "깜짝 데이트 예고",
+      "prompt": "내가 데이트를 준비하면 언제부터 알고 싶어?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q104-A",
+          "emoji": "🎁",
+          "text": "당일에 깜짝 공개",
+          "value": 1
+        },
+        {
+          "id": "Q104-B",
+          "emoji": "💡",
+          "text": "전날에 힌트만",
+          "value": 2
+        },
+        {
+          "id": "Q104-C",
+          "emoji": "🗓️",
+          "text": "며칠 전 날짜만",
+          "value": 3
+        },
+        {
+          "id": "Q104-D",
+          "emoji": "🗺️",
+          "text": "일주일 전에 코스까지",
+          "value": 4
+        },
+        {
+          "id": "Q104-E",
+          "emoji": "📝",
+          "text": "처음부터 같이 정하기",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q078",
+      "topic": "TASTE",
+      "noteTitle": "잠들기 좋은 환경",
+      "prompt": "잘 때 어떤 소리가 가장 편해?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q078-A",
+          "text": "빗소리",
+          "emoji": "🌧️"
+        },
+        {
+          "id": "Q078-B",
+          "text": "잔잔한 음악",
+          "emoji": "🎹"
+        },
+        {
+          "id": "Q078-C",
+          "text": "조용한 대화",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q078-D",
+          "text": "아무 소리 없이",
+          "emoji": "🤫"
+        }
+      ]
+    },
+    {
+      "id": "Q080",
+      "topic": "TASTE",
+      "noteTitle": "좋아하는 향",
+      "prompt": "집 문을 열었을 때 어떤 향이 나면 좋아?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q080-A",
+          "text": "포근한 비누 향",
+          "emoji": "🧼"
+        },
+        {
+          "id": "Q080-B",
+          "text": "상큼한 귤 향",
+          "emoji": "🍊"
+        },
+        {
+          "id": "Q080-C",
+          "text": "나무 향",
+          "emoji": "🪵"
+        },
+        {
+          "id": "Q080-D",
+          "text": "향 없는 깨끗한 공기",
+          "emoji": "🍃"
+        }
+      ]
+    },
+    {
+      "id": "Q086",
+      "topic": "TASTE",
+      "noteTitle": "다음 여행지",
+      "prompt": "내일 바로 떠날 수 있다면 어느 풍경 속에 있고 싶어?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q086-A",
+          "text": "바다",
+          "emoji": "🌊"
+        },
+        {
+          "id": "Q086-B",
+          "text": "숲",
+          "emoji": "🌲"
+        },
+        {
+          "id": "Q086-C",
+          "text": "낯선 도시",
+          "emoji": "🌆"
+        },
+        {
+          "id": "Q086-D",
+          "text": "한적한 시골",
+          "emoji": "🌾"
+        }
+      ]
+    },
+    {
+      "id": "Q088",
+      "topic": "TASTE",
+      "noteTitle": "숙소를 고르는 기준",
+      "prompt": "숙소를 고를 때 뭐가 제일 중요해?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 3,
+        "maxPicks": 3,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q088-A",
+          "text": "침대와 침구",
+          "emoji": "🛌"
+        },
+        {
+          "id": "Q088-B",
+          "text": "창밖 풍경",
+          "emoji": "🪟"
+        },
+        {
+          "id": "Q088-C",
+          "text": "이동하기 좋은 위치",
+          "emoji": "🚉"
+        },
+        {
+          "id": "Q088-D",
+          "text": "조용한 방",
+          "emoji": "🤫"
+        }
+      ]
+    },
+    {
+      "id": "Q105",
+      "topic": "TASTE",
+      "noteTitle": "여행 계획의 여유",
+      "prompt": "여행 가기 전에 어디까지 정해 두면 마음이 편해?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q105-A",
+          "emoji": "🎒",
+          "text": "일단 출발",
+          "value": 1
+        },
+        {
+          "id": "Q105-B",
+          "emoji": "🏨",
+          "text": "숙소만 예약",
+          "value": 2
+        },
+        {
+          "id": "Q105-C",
+          "emoji": "📍",
+          "text": "하루에 딱 한 곳",
+          "value": 3
+        },
+        {
+          "id": "Q105-D",
+          "emoji": "🗺️",
+          "text": "오전과 오후 한 곳씩",
+          "value": 4
+        },
+        {
+          "id": "Q105-E",
+          "emoji": "🗓️",
+          "text": "시간별로 꼼꼼하게",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q093",
+      "topic": "TASTE",
+      "noteTitle": "바다에 가면",
+      "prompt": "우리 바다에 가면 뭐 하면서 놀까?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q093-A",
+          "text": "물놀이",
+          "emoji": "🏊"
+        },
+        {
+          "id": "Q093-B",
+          "text": "모래사장 걷기",
+          "emoji": "🐚"
+        },
+        {
+          "id": "Q093-C",
+          "text": "파도 멍하니 보기",
+          "emoji": "🌊"
+        },
+        {
+          "id": "Q093-D",
+          "text": "해변 카페에서 쉬기",
+          "emoji": "☕"
+        }
+      ]
+    },
+    {
+      "id": "Q094",
+      "topic": "TASTE",
+      "noteTitle": "여행 사진 속 나",
+      "prompt": "내가 여행 사진을 찍어줄 때 어떤 구도가 좋아?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q094-A",
+          "text": "풍경 속 작게",
+          "emoji": "🌄"
+        },
+        {
+          "id": "Q094-B",
+          "text": "얼굴 가까이",
+          "emoji": "😊"
+        },
+        {
+          "id": "Q094-C",
+          "text": "걷는 옆모습",
+          "emoji": "🚶"
+        },
+        {
+          "id": "Q094-D",
+          "text": "손이나 뒷모습만",
+          "emoji": "🤝"
+        }
+      ]
+    },
+    {
+      "id": "Q096",
+      "topic": "TASTE",
+      "noteTitle": "함께 도전해 보고 싶은 일",
+      "prompt": "낯설어도 둘이서라면 해보고 싶은 게 있어?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q096-A",
+          "text": "캠핑",
+          "emoji": "⛺"
+        },
+        {
+          "id": "Q096-B",
+          "text": "서핑",
+          "emoji": "🏄"
+        },
+        {
+          "id": "Q096-C",
+          "text": "춤 배우기",
+          "emoji": "💃"
+        },
+        {
+          "id": "Q096-D",
+          "text": "낯선 도시에서 한 달 살기",
+          "emoji": "🏘️"
+        }
+      ]
+    },
+    {
+      "id": "Q097",
+      "topic": "TASTE",
+      "noteTitle": "긴 휴가를 쓰는 법",
+      "prompt": "일주일 휴가가 생기면 어떻게 보내고 싶어?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 2,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q097-A",
+          "text": "한곳에 오래 머물기",
+          "emoji": "🏝️"
+        },
+        {
+          "id": "Q097-B",
+          "text": "여러 도시 돌기",
+          "emoji": "🧳"
+        },
+        {
+          "id": "Q097-C",
+          "text": "짧게 여행하고 집에서 쉬기",
+          "emoji": "🏡"
+        },
+        {
+          "id": "Q097-D",
+          "text": "집 근처에서 매일 놀기",
+          "emoji": "🚲"
+        }
+      ]
+    },
+    {
+      "id": "Q106",
+      "topic": "TASTE",
+      "noteTitle": "우리의 드라이브 곡",
+      "prompt": "내가 운전하고 네가 음악 담당이야. 첫 곡은 뭐야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q107",
+      "topic": "TASTE",
+      "noteTitle": "나만의 작은 사치",
+      "prompt": "평소보다 비싸도 꼭 좋은 걸로 고르는 게 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q108",
+      "topic": "TASTE",
+      "noteTitle": "하루에 걷고 싶은 거리",
+      "prompt": "낯선 동네를 구경할 때 얼마나 걷는 게 좋아?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q108-A",
+          "emoji": "🪑",
+          "text": "걷는 건 최소한만",
+          "value": 1
+        },
+        {
+          "id": "Q108-B",
+          "emoji": "🚏",
+          "text": "한두 정거장 정도",
+          "value": 2
+        },
+        {
+          "id": "Q108-C",
+          "emoji": "🌿",
+          "text": "30분쯤 가볍게",
+          "value": 3
+        },
+        {
+          "id": "Q108-D",
+          "emoji": "👟",
+          "text": "한 시간 넘게",
+          "value": 4
+        },
+        {
+          "id": "Q108-E",
+          "emoji": "🥾",
+          "text": "하루 종일 걸어도 좋아",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q109",
+      "topic": "MEMORY",
+      "noteTitle": "친구한테 들려준 첫인상",
+      "prompt": "처음 만난 날, 친구한테 내 얘기를 어떻게 했어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q110",
+      "topic": "MEMORY",
+      "noteTitle": "우리의 시작",
+      "prompt": "솔직히 우리 중 누가 먼저 좋아했을까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q110-A",
+          "emoji": "🙋",
+          "text": "내가 먼저"
+        },
+        {
+          "id": "Q110-B",
+          "emoji": "🫵",
+          "text": "네가 먼저"
+        },
+        {
+          "id": "Q110-C",
+          "emoji": "💞",
+          "text": "거의 동시에"
+        },
+        {
+          "id": "Q110-D",
+          "emoji": "🤭",
+          "text": "아직도 미스터리"
+        }
+      ]
+    },
+    {
+      "id": "Q111",
+      "topic": "MEMORY",
+      "noteTitle": "그땐 비밀이었어",
+      "prompt": "나한테 잘 보이려고 은근히 신경 썼던 거, 이제 말해 줄래?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q112",
+      "topic": "MEMORY",
+      "noteTitle": "첫 만남의 조각들",
+      "prompt": "처음 만난 날을 떠올리면 뭐가 제일 선명해?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q112-A",
+          "emoji": "🙂",
+          "text": "표정"
+        },
+        {
+          "id": "Q112-B",
+          "emoji": "🗣️",
+          "text": "목소리"
+        },
+        {
+          "id": "Q112-C",
+          "emoji": "👕",
+          "text": "옷차림"
+        },
+        {
+          "id": "Q112-D",
+          "emoji": "🌤️",
+          "text": "그날 날씨"
+        },
+        {
+          "id": "Q112-E",
+          "emoji": "📍",
+          "text": "만났던 곳"
+        },
+        {
+          "id": "Q112-F",
+          "emoji": "💬",
+          "text": "나눈 이야기"
+        }
+      ]
+    },
+    {
+      "id": "Q113",
+      "topic": "MEMORY",
+      "noteTitle": "첫 데이트의 떨림",
+      "prompt": "첫 데이트 때 사실은 얼마나 떨렸어?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q113-A",
+          "emoji": "🌿",
+          "text": "처음부터 편했어",
+          "value": 1
+        },
+        {
+          "id": "Q113-B",
+          "emoji": "🙂",
+          "text": "살짝 긴장했어",
+          "value": 2
+        },
+        {
+          "id": "Q113-C",
+          "emoji": "💗",
+          "text": "꽤 두근거렸어",
+          "value": 3
+        },
+        {
+          "id": "Q113-D",
+          "emoji": "😳",
+          "text": "말이 자꾸 꼬였어",
+          "value": 4
+        },
+        {
+          "id": "Q113-E",
+          "emoji": "🫣",
+          "text": "눈도 못 마주쳤어",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q114",
+      "topic": "MEMORY",
+      "noteTitle": "옮아 버린 말버릇",
+      "prompt": "나한테 옮은 말버릇 하나만 그대로 써 봐.",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q115",
+      "topic": "MEMORY",
+      "noteTitle": "계획과 달라서 더 웃긴 날",
+      "prompt": "계획대로 된 게 하나도 없었는데 지금은 웃긴 데이트가 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q116",
+      "topic": "MEMORY",
+      "noteTitle": "우리의 예능 한 편",
+      "prompt": "우리 일상을 예능으로 만들면 어떤 장면이 제일 자주 나올까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q116-A",
+          "emoji": "🗺️",
+          "text": "또 길 잃기"
+        },
+        {
+          "id": "Q116-B",
+          "emoji": "🍜",
+          "text": "야무진 먹방"
+        },
+        {
+          "id": "Q116-C",
+          "emoji": "🤣",
+          "text": "서로 놀리기"
+        },
+        {
+          "id": "Q116-D",
+          "emoji": "🍽️",
+          "text": "끝없는 메뉴 회의"
+        }
+      ]
+    },
+    {
+      "id": "Q117",
+      "topic": "MEMORY",
+      "noteTitle": "사진 밖의 한 장면",
+      "prompt": "둘이 찍은 사진엔 안 나왔지만 또렷이 기억나는 장면이 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q118",
+      "topic": "MEMORY",
+      "noteTitle": "추억 지도 첫 번째 핀",
+      "prompt": "우리가 갔던 곳 중 지도에 하트 하나만 찍는다면 어디야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q119",
+      "topic": "MEMORY",
+      "noteTitle": "웃음이 터지는 순간",
+      "prompt": "우리 둘이 최근에 한참 웃었던 건 뭐 때문이야?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q119-A",
+          "emoji": "🤪",
+          "text": "표정 하나"
+        },
+        {
+          "id": "Q119-B",
+          "emoji": "💬",
+          "text": "말실수"
+        },
+        {
+          "id": "Q119-C",
+          "emoji": "🐾",
+          "text": "귀여운 동물"
+        },
+        {
+          "id": "Q119-D",
+          "emoji": "📱",
+          "text": "같이 본 영상"
+        }
+      ]
+    },
+    {
+      "id": "Q120",
+      "topic": "MEMORY",
+      "noteTitle": "그날의 한 끼",
+      "prompt": "둘이 같이 먹은 것 중에 지금도 가끔 생각나는 한 끼는?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q121",
+      "topic": "MEMORY",
+      "noteTitle": "그때로 돌아가는 단서",
+      "prompt": "길을 걷다가 어떤 걸 만나면 우리 생각이 나?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q121-A",
+          "emoji": "🎧",
+          "text": "같이 듣던 노래"
+        },
+        {
+          "id": "Q121-B",
+          "emoji": "🍞",
+          "text": "익숙한 냄새"
+        },
+        {
+          "id": "Q121-C",
+          "emoji": "🚏",
+          "text": "지나던 정류장"
+        },
+        {
+          "id": "Q121-D",
+          "emoji": "🌸",
+          "text": "그 계절의 꽃"
+        }
+      ]
+    },
+    {
+      "id": "Q122",
+      "topic": "MEMORY",
+      "noteTitle": "우리끼리만 통하는 말",
+      "prompt": "남들은 못 알아듣는 우리만의 말, 어쩌다 생겼더라?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q123",
+      "topic": "MEMORY",
+      "noteTitle": "다시 펼쳐 보고 싶은 사진",
+      "prompt": "우리 앨범에서 제일 먼저 다시 보고 싶은 순간은?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 2,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q123-A",
+          "emoji": "🫶",
+          "text": "처음 가까워질 때"
+        },
+        {
+          "id": "Q123-B",
+          "emoji": "🍃",
+          "text": "평범한 산책"
+        },
+        {
+          "id": "Q123-C",
+          "emoji": "🎂",
+          "text": "축하하던 날"
+        },
+        {
+          "id": "Q123-D",
+          "emoji": "🚆",
+          "text": "멀리 떠난 날"
+        }
+      ]
+    },
+    {
+      "id": "Q124",
+      "topic": "MEMORY",
+      "noteTitle": "좋아하는 내 표정",
+      "prompt": "내 표정이 유난히 생생하게 기억나는 순간은 언제야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q125",
+      "topic": "MEMORY",
+      "noteTitle": "달라진 우리 사이",
+      "prompt": "우리가 편해졌다고 느낀 건 언제였어?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q125-A",
+          "emoji": "🍜",
+          "text": "마지막 한 입 먹을 때"
+        },
+        {
+          "id": "Q125-B",
+          "emoji": "😴",
+          "text": "옆에서 잠들 때"
+        },
+        {
+          "id": "Q125-C",
+          "emoji": "🤫",
+          "text": "말이 없어도 좋을 때"
+        },
+        {
+          "id": "Q125-D",
+          "emoji": "🤪",
+          "text": "엉뚱한 장난칠 때"
+        }
+      ]
+    },
+    {
+      "id": "Q126",
+      "topic": "MEMORY",
+      "noteTitle": "잊지 못한 작은 친절",
+      "prompt": "우리가 아직 어색했을 때, 나한테 고마웠던 일이 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q127",
+      "topic": "MEMORY",
+      "noteTitle": "그때의 배경음악",
+      "prompt": "우리 둘이 함께한 어느 날이 떠오르는 노래가 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q128",
+      "topic": "MEMORY",
+      "noteTitle": "둘이 해낸 일",
+      "prompt": "둘이 해내고 나서 특히 뿌듯했던 일은?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q128-A",
+          "emoji": "🍳",
+          "text": "처음 해 본 요리"
+        },
+        {
+          "id": "Q128-B",
+          "emoji": "🧩",
+          "text": "어려운 문제 풀기"
+        },
+        {
+          "id": "Q128-C",
+          "emoji": "⛰️",
+          "text": "끝까지 걸어 보기"
+        },
+        {
+          "id": "Q128-D",
+          "emoji": "🧳",
+          "text": "여행 준비"
+        },
+        {
+          "id": "Q128-E",
+          "emoji": "🪴",
+          "text": "무언가 돌보기"
+        },
+        {
+          "id": "Q128-F",
+          "emoji": "🛠️",
+          "text": "직접 만들기"
+        }
+      ]
+    },
+    {
+      "id": "Q129",
+      "topic": "MEMORY",
+      "noteTitle": "우리의 단골 코스",
+      "prompt": "우리 둘이 자주 걷던 길에서 눈을 감아도 그려지는 건 뭐야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q130",
+      "topic": "MEMORY",
+      "noteTitle": "기억을 꺼내는 방법",
+      "prompt": "예전 우리 모습이 그리울 때 제일 먼저 뭘 열어 봐?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q130-A",
+          "emoji": "📸",
+          "text": "사진첩"
+        },
+        {
+          "id": "Q130-B",
+          "emoji": "💬",
+          "text": "예전 대화"
+        },
+        {
+          "id": "Q130-C",
+          "emoji": "💌",
+          "text": "편지"
+        },
+        {
+          "id": "Q130-D",
+          "emoji": "🗺️",
+          "text": "추억 지도"
+        }
+      ]
+    },
+    {
+      "id": "Q131",
+      "topic": "MEMORY",
+      "noteTitle": "한 장면 더",
+      "prompt": "지난 데이트 중 딱 10분만 다시 살 수 있다면 언제로 갈래?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q132",
+      "topic": "MEMORY",
+      "noteTitle": "처음의 우리에게",
+      "prompt": "처음 만난 날의 우리에게 딱 한 문장만 보낸다면?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q133",
+      "topic": "MEMORY",
+      "noteTitle": "우리 영화의 제목",
+      "prompt": "지금까지 우리 이야기를 영화로 만든다면 제목은 뭐야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q041",
+      "topic": "AFFECTION",
+      "noteTitle": "고단한 하루 끝엔",
+      "prompt": "고단한 하루 끝에 내가 어떻게 해주면 좋을까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q041-A",
+          "text": "가만히 안아주기",
+          "emoji": "🫂"
+        },
+        {
+          "id": "Q041-B",
+          "text": "같이 저녁 먹기",
+          "emoji": "🍚"
+        },
+        {
+          "id": "Q041-C",
+          "text": "내 얘기 들어주기",
+          "emoji": "👂"
+        },
+        {
+          "id": "Q041-D",
+          "text": "혼자 쉴 시간 주기",
+          "emoji": "🌙"
+        }
+      ]
+    },
+    {
+      "id": "Q042",
+      "topic": "AFFECTION",
+      "noteTitle": "반가운 칭찬",
+      "prompt": "오늘 나한테 어떤 말을 들으면 힘이 날까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q042-A",
+          "text": "네 덕분이야",
+          "emoji": "🫶"
+        },
+        {
+          "id": "Q042-B",
+          "text": "정말 잘했어",
+          "emoji": "👏"
+        },
+        {
+          "id": "Q042-C",
+          "text": "너답다",
+          "emoji": "🌟"
+        },
+        {
+          "id": "Q042-D",
+          "text": "같이 있어서 좋아",
+          "emoji": "💕"
+        }
+      ]
+    },
+    {
+      "id": "Q043",
+      "topic": "AFFECTION",
+      "noteTitle": "좋은 소식이 생겼을 때",
+      "prompt": "기쁜 일이 생겼다고 하면 내가 뭘 해주면 좋겠어?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q043-A",
+          "text": "신나게 같이 기뻐하기",
+          "emoji": "🥳"
+        },
+        {
+          "id": "Q043-B",
+          "text": "자세히 물어보기",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q043-C",
+          "text": "축하 저녁 잡기",
+          "emoji": "🍽️"
+        },
+        {
+          "id": "Q043-D",
+          "text": "오래 안아주기",
+          "emoji": "🫂"
+        }
+      ]
+    },
+    {
+      "id": "Q044",
+      "topic": "AFFECTION",
+      "noteTitle": "걱정을 털어놓을 때",
+      "prompt": "네가 고민을 얘기하면 내가 뭘 먼저 해주면 좋을까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q044-A",
+          "text": "끝까지 듣기",
+          "emoji": "👂"
+        },
+        {
+          "id": "Q044-B",
+          "text": "내 마음 알아주기",
+          "emoji": "💞"
+        },
+        {
+          "id": "Q044-C",
+          "text": "같이 방법 찾기",
+          "emoji": "💡"
+        },
+        {
+          "id": "Q044-D",
+          "text": "필요한 게 뭔지 묻기",
+          "emoji": "💬"
+        }
+      ]
+    },
+    {
+      "id": "Q045",
+      "topic": "AFFECTION",
+      "noteTitle": "바쁜 날의 연락",
+      "prompt": "서로 정신없는 날에도 어떤 연락이 반가워?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q045-A",
+          "text": "아침 인사",
+          "emoji": "☀️"
+        },
+        {
+          "id": "Q045-B",
+          "text": "점심 사진",
+          "emoji": "🍱"
+        },
+        {
+          "id": "Q045-C",
+          "text": "퇴근길 전화",
+          "emoji": "📞"
+        },
+        {
+          "id": "Q045-D",
+          "text": "자기 전 한마디",
+          "emoji": "🌙"
+        }
+      ]
+    },
+    {
+      "id": "Q046",
+      "topic": "AFFECTION",
+      "noteTitle": "사랑받는다고 느낄 때",
+      "prompt": "어떤 순간에 내가 널 사랑한다는 게 느껴져?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 2,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q046-A",
+          "text": "좋아하는 걸 기억해 줄 때",
+          "emoji": "💭"
+        },
+        {
+          "id": "Q046-B",
+          "text": "손을 잡아줄 때",
+          "emoji": "🤝"
+        },
+        {
+          "id": "Q046-C",
+          "text": "고맙다고 말해줄 때",
+          "emoji": "💌"
+        },
+        {
+          "id": "Q046-D",
+          "text": "내 일을 덜어줄 때",
+          "emoji": "🙌"
+        }
+      ]
+    },
+    {
+      "id": "Q047",
+      "topic": "AFFECTION",
+      "noteTitle": "오랜만에 만나는 순간",
+      "prompt": "며칠 만에 만나면 제일 먼저 뭘 하고 싶어?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q047-A",
+          "text": "꼭 안기",
+          "emoji": "🫂"
+        },
+        {
+          "id": "Q047-B",
+          "text": "얼굴 보며 웃기",
+          "emoji": "😊"
+        },
+        {
+          "id": "Q047-C",
+          "text": "근황 쏟아내기",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q047-D",
+          "text": "손잡고 걷기",
+          "emoji": "🚶"
+        }
+      ]
+    },
+    {
+      "id": "Q048",
+      "topic": "AFFECTION",
+      "noteTitle": "마음을 전하는 방법",
+      "prompt": "고마운 마음을 표현할 때 너한테 자연스러운 방법은?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q048-A",
+          "text": "직접 말하기",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q048-B",
+          "text": "편지 쓰기",
+          "emoji": "✍️"
+        },
+        {
+          "id": "Q048-C",
+          "text": "맛있는 거 챙기기",
+          "emoji": "🍰"
+        },
+        {
+          "id": "Q048-D",
+          "text": "작은 일 도와주기",
+          "emoji": "🤲"
+        }
+      ]
+    },
+    {
+      "id": "Q049",
+      "topic": "AFFECTION",
+      "noteTitle": "긴장되는 날 아침",
+      "prompt": "중요한 일을 앞둔 아침에 어떤 응원이 좋아?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q049-A",
+          "text": "평소처럼 인사",
+          "emoji": "👋"
+        },
+        {
+          "id": "Q049-B",
+          "text": "응원 문자",
+          "emoji": "💌"
+        },
+        {
+          "id": "Q049-C",
+          "text": "조용히 손잡기",
+          "emoji": "🤝"
+        },
+        {
+          "id": "Q049-D",
+          "text": "준비물 같이 확인",
+          "emoji": "📝"
+        }
+      ]
+    },
+    {
+      "id": "Q050",
+      "topic": "AFFECTION",
+      "noteTitle": "보고 싶다는 표현",
+      "prompt": "떨어져 있을 때 어떤 걸 받으면 웃음이 나?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q050-A",
+          "text": "셀카",
+          "emoji": "🤳"
+        },
+        {
+          "id": "Q050-B",
+          "text": "짧은 음성 메시지",
+          "emoji": "🎙️"
+        },
+        {
+          "id": "Q050-C",
+          "text": "재밌는 짤",
+          "emoji": "😂"
+        },
+        {
+          "id": "Q050-D",
+          "text": "내 생각이 났다는 말",
+          "emoji": "💭"
+        }
+      ]
+    },
+    {
+      "id": "Q051",
+      "topic": "AFFECTION",
+      "noteTitle": "다툰 뒤 이야기할 때",
+      "prompt": "마음이 상했을 때 언제 다시 얘기하는 게 편해?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q051-A",
+          "text": "바로",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q051-B",
+          "text": "잠깐 산책한 뒤",
+          "emoji": "🌳"
+        },
+        {
+          "id": "Q051-C",
+          "text": "마음이 풀리면 내가 먼저",
+          "emoji": "💗"
+        },
+        {
+          "id": "Q051-D",
+          "text": "시간을 같이 정해서",
+          "emoji": "🕰️"
+        }
+      ]
+    },
+    {
+      "id": "Q134",
+      "topic": "AFFECTION",
+      "noteTitle": "둘만의 애칭",
+      "prompt": "오늘 나한테 어떤 애칭으로 불리고 싶어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q053",
+      "topic": "AFFECTION",
+      "noteTitle": "혼자 있고 싶은 날",
+      "prompt": "잠깐 혼자 있고 싶을 때 어떻게 챙겨주면 좋을까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q053-A",
+          "text": "조용히 시간 주기",
+          "emoji": "🕰️"
+        },
+        {
+          "id": "Q053-B",
+          "text": "간식 두고 가기",
+          "emoji": "🍪"
+        },
+        {
+          "id": "Q053-C",
+          "text": "나중에 안부 묻기",
+          "emoji": "💬"
+        },
+        {
+          "id": "Q053-D",
+          "text": "각자 할 일 하며 곁에 있기",
+          "emoji": "📚"
+        }
+      ]
+    },
+    {
+      "id": "Q135",
+      "topic": "AFFECTION",
+      "noteTitle": "잠들기 전 한마디",
+      "prompt": "오늘 네가 잠들기 전에 내가 딱 한마디 해 준다면 뭐가 좋겠어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q061",
+      "topic": "AFFECTION",
+      "noteTitle": "기억에 남는 편지",
+      "prompt": "내가 편지를 쓴다면 어떤 얘기를 먼저 읽고 싶어?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 2,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q061-A",
+          "text": "처음 만난 날",
+          "emoji": "🗓️"
+        },
+        {
+          "id": "Q061-B",
+          "text": "고마웠던 순간",
+          "emoji": "💝"
+        },
+        {
+          "id": "Q061-C",
+          "text": "요즘 내 모습 중 좋은 점",
+          "emoji": "😊"
+        },
+        {
+          "id": "Q061-D",
+          "text": "앞으로 하고 싶은 일",
+          "emoji": "🌱"
+        }
+      ]
+    },
+    {
+      "id": "Q082",
+      "topic": "AFFECTION",
+      "noteTitle": "아플 때 챙겨주면 좋은 것",
+      "prompt": "몸살 기운이 있는 날 뭘 해주면 고마울까?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q082-A",
+          "text": "죽 끓여주기",
+          "emoji": "🥣"
+        },
+        {
+          "id": "Q082-B",
+          "text": "물과 담요 챙겨주기",
+          "emoji": "💧"
+        },
+        {
+          "id": "Q082-C",
+          "text": "조용히 재워주기",
+          "emoji": "💤"
+        },
+        {
+          "id": "Q082-D",
+          "text": "곁에 있어주기",
+          "emoji": "🫂"
+        }
+      ]
+    },
+    {
+      "id": "Q136",
+      "topic": "AFFECTION",
+      "noteTitle": "이번 주의 고마움",
+      "prompt": "이번 주에 내가 별생각 없이 한 일 중에 고마웠던 게 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q137",
+      "topic": "AFFECTION",
+      "noteTitle": "네가 보는 나",
+      "prompt": "내가 잘 모르는 내 장점, 하나만 알려 줄래?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q138",
+      "topic": "AFFECTION",
+      "noteTitle": "서운할 때의 신호",
+      "prompt": "살짝 서운할 때 네 마음은 겉으로 얼마나 드러나?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q138-A",
+          "emoji": "🫥",
+          "text": "거의 티 안 나",
+          "value": 1
+        },
+        {
+          "id": "Q138-B",
+          "emoji": "🤐",
+          "text": "말수가 조금 줄어",
+          "value": 2
+        },
+        {
+          "id": "Q138-C",
+          "emoji": "😶",
+          "text": "가까이 보면 보여",
+          "value": 3
+        },
+        {
+          "id": "Q138-D",
+          "emoji": "😕",
+          "text": "표정에 다 써 있어",
+          "value": 4
+        },
+        {
+          "id": "Q138-E",
+          "emoji": "💬",
+          "text": "곧바로 말해",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q139",
+      "topic": "AFFECTION",
+      "noteTitle": "내가 네 편인 순간",
+      "prompt": "요즘 내가 네 편을 좀 더 들어줬으면 하는 일이 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q076",
+      "topic": "LIFE",
+      "noteTitle": "같이 하기 좋은 집안일",
+      "prompt": "혼자 할 때보다 둘이 하면 더 재밌는 일은?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q076-A",
+          "text": "장보기",
+          "emoji": "🛒"
+        },
+        {
+          "id": "Q076-B",
+          "text": "요리하기",
+          "emoji": "🍳"
+        },
+        {
+          "id": "Q076-C",
+          "text": "빨래 개기",
+          "emoji": "🧺"
+        },
+        {
+          "id": "Q076-D",
+          "text": "집 정리하기",
+          "emoji": "🧹"
+        }
+      ]
+    },
+    {
+      "id": "Q077",
+      "topic": "LIFE",
+      "noteTitle": "바쁜 날 반가운 도움",
+      "prompt": "오늘 하루 내가 한 가지를 대신해 준다면?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q077-A",
+          "text": "설거지",
+          "emoji": "🍽️"
+        },
+        {
+          "id": "Q077-B",
+          "text": "쓰레기 버리기",
+          "emoji": "🗑️"
+        },
+        {
+          "id": "Q077-C",
+          "text": "저녁 준비",
+          "emoji": "🥘"
+        },
+        {
+          "id": "Q077-D",
+          "text": "내일 준비물 챙기기",
+          "emoji": "🎒"
+        }
+      ]
+    },
+    {
+      "id": "Q083",
+      "topic": "LIFE",
+      "noteTitle": "평일에 지키고 싶은 시간",
+      "prompt": "평일에 딱 10분을 매일 같이 쓸 수 있다면?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q083-A",
+          "text": "아침 커피",
+          "emoji": "☕"
+        },
+        {
+          "id": "Q083-B",
+          "text": "점심 통화",
+          "emoji": "📞"
+        },
+        {
+          "id": "Q083-C",
+          "text": "저녁 산책",
+          "emoji": "🚶"
+        },
+        {
+          "id": "Q083-D",
+          "text": "잠들기 전 수다",
+          "emoji": "🌙"
+        }
+      ]
+    },
+    {
+      "id": "Q084",
+      "topic": "LIFE",
+      "noteTitle": "식탁 위 휴대폰",
+      "prompt": "둘이 밥을 먹을 때 휴대폰은 어떻게 두면 좋을까?",
+      "answer": {
+        "kind": "SINGLE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": true,
+        "bodyMax": 40,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q084-A",
+          "text": "가방에 넣기",
+          "emoji": "👜"
+        },
+        {
+          "id": "Q084-B",
+          "text": "급한 연락만 보기",
+          "emoji": "📞"
+        },
+        {
+          "id": "Q084-C",
+          "text": "같이 사진 보기",
+          "emoji": "📷"
+        },
+        {
+          "id": "Q084-D",
+          "text": "편하게 각자 쓰기",
+          "emoji": "📱"
+        }
+      ]
+    },
+    {
+      "id": "Q140",
+      "topic": "LIFE",
+      "noteTitle": "약속을 준비하는 손길",
+      "prompt": "다음 약속 때 내가 맡아 주면 편한 일은?",
+      "answer": {
+        "kind": "MULTI",
+        "minPicks": 1,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q140-A",
+          "emoji": "📅",
+          "text": "날짜 맞추기"
+        },
+        {
+          "id": "Q140-B",
+          "emoji": "📍",
+          "text": "장소 찾기"
+        },
+        {
+          "id": "Q140-C",
+          "emoji": "🎫",
+          "text": "예약하기"
+        },
+        {
+          "id": "Q140-D",
+          "emoji": "🗺️",
+          "text": "길 찾기"
+        },
+        {
+          "id": "Q140-E",
+          "emoji": "🎒",
+          "text": "준비물 챙기기"
+        },
+        {
+          "id": "Q140-F",
+          "emoji": "🚗",
+          "text": "이동편 알아보기"
+        }
+      ]
+    },
+    {
+      "id": "Q141",
+      "topic": "LIFE",
+      "noteTitle": "여윳돈을 쓰는 순서",
+      "prompt": "이번 달에 여윳돈이 조금 생기면 어디에 먼저 쓸까?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 3,
+        "maxPicks": 3,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q141-A",
+          "emoji": "🍽️",
+          "text": "맛있는 한 끼"
+        },
+        {
+          "id": "Q141-B",
+          "emoji": "🧳",
+          "text": "여행 적금"
+        },
+        {
+          "id": "Q141-C",
+          "emoji": "🎸",
+          "text": "각자의 취미"
+        },
+        {
+          "id": "Q141-D",
+          "emoji": "🛋️",
+          "text": "집을 더 편하게"
+        },
+        {
+          "id": "Q141-E",
+          "emoji": "🎁",
+          "text": "서로에게 선물"
+        }
+      ]
+    },
+    {
+      "id": "Q142",
+      "topic": "LIFE",
+      "noteTitle": "휴일의 각자 시간",
+      "prompt": "쉬는 날엔 각자 보내는 시간이 얼마나 필요해?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q142-A",
+          "emoji": "🫂",
+          "text": "하루 종일 함께",
+          "value": 1
+        },
+        {
+          "id": "Q142-B",
+          "emoji": "☕",
+          "text": "잠깐만 따로",
+          "value": 2
+        },
+        {
+          "id": "Q142-C",
+          "emoji": "🌓",
+          "text": "반반씩",
+          "value": 3
+        },
+        {
+          "id": "Q142-D",
+          "emoji": "📚",
+          "text": "대부분 따로",
+          "value": 4
+        },
+        {
+          "id": "Q142-E",
+          "emoji": "🌙",
+          "text": "온전히 각자",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q143",
+      "topic": "LIFE",
+      "noteTitle": "아깝지 않았던 지출",
+      "prompt": "요즘 우리가 쓴 돈 중에 제일 잘 썼다 싶은 건 뭐야?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q144",
+      "topic": "LIFE",
+      "noteTitle": "하루 동안 네 조수",
+      "prompt": "내가 딱 하루 네 조수가 된다면 뭘 같이 해 보고 싶어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q145",
+      "topic": "LIFE",
+      "noteTitle": "바빠도 지킬 약속",
+      "prompt": "아무리 바빠도 같이 하고 싶은 일은?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 2,
+        "maxPicks": 2,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q145-A",
+          "emoji": "🍚",
+          "text": "한 끼 같이 먹기"
+        },
+        {
+          "id": "Q145-B",
+          "emoji": "👟",
+          "text": "동네 산책"
+        },
+        {
+          "id": "Q145-C",
+          "emoji": "📞",
+          "text": "자기 전 통화"
+        },
+        {
+          "id": "Q145-D",
+          "emoji": "🛌",
+          "text": "주말 늦잠"
+        },
+        {
+          "id": "Q145-E",
+          "emoji": "🚆",
+          "text": "둘만의 여행"
+        }
+      ]
+    },
+    {
+      "id": "Q146",
+      "topic": "LIFE",
+      "noteTitle": "오래 함께할 습관",
+      "prompt": "우리가 예순에도 같이 하고 있을 것 같은 사소한 일은?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q147",
+      "topic": "LIFE",
+      "noteTitle": "함께 살고 싶은 동네",
+      "prompt": "우리가 살 동네를 고를 때 뭘 먼저 볼까?",
+      "answer": {
+        "kind": "RANK",
+        "minPicks": 3,
+        "maxPicks": 3,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q147-A",
+          "emoji": "🚇",
+          "text": "편한 교통"
+        },
+        {
+          "id": "Q147-B",
+          "emoji": "🌳",
+          "text": "산책하기 좋은 공원"
+        },
+        {
+          "id": "Q147-C",
+          "emoji": "🛒",
+          "text": "가까운 가게들"
+        },
+        {
+          "id": "Q147-D",
+          "emoji": "🌙",
+          "text": "조용한 밤"
+        },
+        {
+          "id": "Q147-E",
+          "emoji": "🏠",
+          "text": "부담 없는 집값"
+        }
+      ]
+    },
+    {
+      "id": "Q148",
+      "topic": "LIFE",
+      "noteTitle": "친구들과 보내는 주말",
+      "prompt": "한 달에 몇 번쯤 둘이 함께 친구들을 만나면 좋을까?",
+      "answer": {
+        "kind": "SCALE",
+        "minPicks": 1,
+        "maxPicks": 1,
+        "allowCustom": false,
+        "bodyMax": 0,
+        "noteMax": 80
+      },
+      "choices": [
+        {
+          "id": "Q148-A",
+          "emoji": "🏡",
+          "text": "이번 달은 둘이서만",
+          "value": 1
+        },
+        {
+          "id": "Q148-B",
+          "emoji": "🍵",
+          "text": "한 번",
+          "value": 2
+        },
+        {
+          "id": "Q148-C",
+          "emoji": "🍕",
+          "text": "두 번",
+          "value": 3
+        },
+        {
+          "id": "Q148-D",
+          "emoji": "🥂",
+          "text": "세 번",
+          "value": 4
+        },
+        {
+          "id": "Q148-E",
+          "emoji": "🎉",
+          "text": "매주",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "Q149",
+      "topic": "LIFE",
+      "noteTitle": "각자의 꿈",
+      "prompt": "나이가 들어도 꼭 계속하고 싶은 일이 있어?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    },
+    {
+      "id": "Q150",
+      "topic": "LIFE",
+      "noteTitle": "우리가 정할 기념일",
+      "prompt": "우리 달력에 둘만의 기념일을 하나 더 만든다면 무슨 날로 할까?",
+      "answer": {
+        "kind": "TEXT",
+        "minPicks": 0,
+        "maxPicks": 0,
+        "allowCustom": false,
+        "bodyMax": 160,
+        "noteMax": 0
+      },
+      "choices": []
+    }
+  ]
+}

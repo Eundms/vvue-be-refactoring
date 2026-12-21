@@ -31,6 +31,16 @@ public class NotificationSettingsController {
     return ResponseEntity.noContent().build();
   }
 
+  @PutMapping("/taste")
+  public ResponseEntity<Void> taste(@RequestBody Boolean enabled) {
+    if (enabled == null) return ResponseEntity.badRequest().build();
+    db.update("""
+        insert into notification_preferences(user_id,reminder_mask,taste_push) values(?,130,?)
+        on duplicate key update taste_push=values(taste_push)
+        """, AuthContext.getUserId(), enabled);
+    return ResponseEntity.noContent().build();
+  }
+
   @PutMapping("/letter")
   public ResponseEntity<Void> letter(@RequestBody boolean enabled) {
     db.update("""

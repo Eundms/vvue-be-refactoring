@@ -58,7 +58,11 @@ public class VvueNotificationRepositoryImpl implements VvueNotificationRepositor
   public void save(VvueNotification vvueNotification) {
     var saved = vvueNotificationJpaRepository.save(vvueNotification);
     if (vvueNotificationJpaRepository.preferences(saved.getReceiverId())
-        .map(p -> p.quietNow() || (saved.getNotificationType() == com.exciting.vvue.notification.model.NotificationType.LETTER && !p.isLetterPushEnabled())).orElse(false)) return;
+        .map(p -> p.quietNow() || switch (saved.getNotificationType()) {
+          case LETTER -> !p.isLetterPushEnabled();
+          case TASTE, TASTE_REVEALED -> !p.isTastePushEnabled();
+          case null, default -> false;
+        }).orElse(false)) return;
     vvueNotificationJpaRepository.queuePush(saved.getId(), saved.getReceiverId());
   }
 }

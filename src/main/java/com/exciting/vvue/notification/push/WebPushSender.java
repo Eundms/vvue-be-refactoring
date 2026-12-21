@@ -71,7 +71,10 @@ public class WebPushSender {
         db.queryForList(
             """
 select q.id,q.attempts,d.id device_id,d.endpoint,d.public_key,d.auth,
-       n.id notification_id,n.title,n.body,n.target_path,(n.notification_type='LETTER' and coalesce(p.letter_push,true)=false) as suppressed,p.quiet_start,p.quiet_end
+       n.id notification_id,n.title,n.body,n.target_path,
+       ((n.notification_type='LETTER' and coalesce(p.letter_push,true)=false)
+        or (n.notification_type in ('TASTE','TASTE_REVEALED') and coalesce(p.taste_push,true)=false)) as suppressed,
+       p.quiet_start,p.quiet_end
 from push_delivery q join push_device d on d.id=q.device_id
 join vvue_notification n on n.id=q.notification_id and n.receiver_id=d.user_id
 left join notification_preferences p on p.user_id=d.user_id
