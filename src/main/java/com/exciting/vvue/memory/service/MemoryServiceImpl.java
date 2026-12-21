@@ -61,6 +61,7 @@ public class MemoryServiceImpl implements MemoryService {
         .orElseThrow(
             () -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
 
+    if (schedule.getPersonalOwnerId() != null) throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     // ScheduleMemory 저장
     LocalDate day = LocalDate.parse(memoryAddReqDto.getScheduleDate(),
         DateTimeFormatter.ofPattern("yyyy-MM-dd"));

@@ -48,9 +48,10 @@ public class VisitPlanController {
         .orElseThrow(() -> new VvueException(ErrorCode.SCHEDULE_NOT_FOUND));
     checkDate(schedule, date);
     if (schedule.getRepeatCycle() == RepeatCycle.NONREPEAT) throw new VvueException(ErrorCode.BAD_REQUEST);
+    schedule.checkEditor(userId);
     schedule.planVisit(date, request.plannedStops());
     schedules.flush();
-    notifications.sendPlaceChange(married.getPeerId(userId), id, schedule.getScheduleName(), date.toString(),
+    if (schedule.getPersonalOwnerId() == null) notifications.sendPlaceChange(married.getPeerId(userId), id, schedule.getScheduleName(), date.toString(),
         "/calendar?date=" + date);
     return ScheduleResDto.forVisit(schedule, date);
   }

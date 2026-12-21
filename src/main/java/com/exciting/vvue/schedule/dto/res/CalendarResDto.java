@@ -12,7 +12,9 @@ public class CalendarResDto {
   private int month;
   private List<String> scheduledDates;
 
+  private java.util.Map<String, java.util.Set<Integer>> ownerSlots;
+
   public static CalendarResDto of(int year, int month, List<String> scheduledDates) {
-    return new CalendarResDto(year, month, scheduledDates);
+    return new CalendarResDto(year, month, scheduledDates, java.util.Map.of());
   }
 }

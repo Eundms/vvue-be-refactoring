@@ -14,6 +14,9 @@ import lombok.NoArgsConstructor;
 public class ScheduleResDto {
 
   private Long id;
+  private Long personalOwnerId;
+  private String ownerNickname;
+  private int ownerSlot;
   private Long marriedId;
   private Long occurrenceId;
   private String scheduleDate;
@@ -46,6 +49,12 @@ public class ScheduleResDto {
         .repeatCycle(schedule.getRepeatCycle())
         .dateType(schedule.getDateType())
         .build();
+    dto.personalOwnerId = schedule.getPersonalOwnerId();
+    if (dto.personalOwnerId != null) {
+      var pair = schedule.getMarried();
+      dto.ownerSlot = dto.personalOwnerId.equals(pair.getFirst().getId()) ? 1 : 2;
+      dto.ownerNickname = (dto.ownerSlot == 1 ? pair.getFirst() : pair.getSecond()).getNickname();
+    }
     dto.plannedPlaces = schedule.getPlannedPlaces() == null ? java.util.List.of() : schedule.getPlannedPlaces();
     dto.plannedStops = java.util.List.copyOf(schedule.getPlannedStops());
     return dto;

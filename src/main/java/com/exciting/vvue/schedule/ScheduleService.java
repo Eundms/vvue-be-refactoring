@@ -8,17 +8,28 @@ import com.exciting.vvue.schedule.dto.res.ScheduleListResDto;
 import com.exciting.vvue.schedule.dto.res.ScheduleResDto;
 import com.exciting.vvue.schedule.model.Schedule;
 import java.time.LocalDate;
+import com.exciting.vvue.schedule.dto.res.CalendarResDto;
 import java.util.List;
 
 public interface ScheduleService {
 
-  Schedule addSchedule(Married married, ScheduleReqDto scheduleReqDto);
+  Schedule addSchedule(Married married, ScheduleReqDto scheduleReqDto, Long userId);
+
+  default Schedule addSchedule(Married married, ScheduleReqDto request) {
+    return addSchedule(married, request, null);
+  }
+
+  default LocalDate deleteSchedule(Long marriedId, Long scheduleId) {
+    return deleteSchedule(marriedId, scheduleId, null);
+  }
+
+  CalendarResDto calendar(Long marriedId, int year, int month);
 
   void addAnniversaryAndBirthday(long marriedId);
 
-  Schedule modifySchedule(Long marriedId, Long scheduleId, ScheduleReqDto scheduleReqDto);
+  Schedule modifySchedule(Long marriedId, Long scheduleId, ScheduleReqDto scheduleReqDto, Long userId);
 
-  LocalDate deleteSchedule(Long marriedId, Long scheduleId);
+  LocalDate deleteSchedule(Long marriedId, Long scheduleId, Long userId);
 
   ScheduleListResDto getAllSchedule(Married married, long idCursor, int size);
 

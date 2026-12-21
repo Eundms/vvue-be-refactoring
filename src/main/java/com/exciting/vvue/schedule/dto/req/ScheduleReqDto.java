@@ -16,6 +16,7 @@ public class ScheduleReqDto {
 
   @NotNull(message = "[필수] yyyy-mm-dd 형식")
   private LocalDate scheduleDate;
+  private Boolean personal;
   @NotBlank(message = "[필수] scheduleName(1-30)")
   private String scheduleName;
   @NotNull(message = "[필수] repeatCycle(NONREPEAT, MONTHLY, YEARLY")

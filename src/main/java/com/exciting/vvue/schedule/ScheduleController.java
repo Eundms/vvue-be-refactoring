@@ -63,8 +63,9 @@ public class ScheduleController implements ScheduleApi {
       @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married) {
 
-    Schedule schedule = scheduleService.addSchedule(married, scheduleReqDto);
+    Schedule schedule = scheduleService.addSchedule(married, scheduleReqDto, userId);
 
+    if (schedule.getPersonalOwnerId() != null) return ScheduleIdResDto.of(schedule.getId());
     Long peerId = married.getPeerId(userId);
     notificationService.send(
         List.of(peerId),
@@ -94,8 +95,9 @@ public class ScheduleController implements ScheduleApi {
       @AuthenticatedMarried Married married) {
 
     var before = get(scheduleId, married);
-    Schedule schedule = scheduleService.modifySchedule(married.getId(), scheduleId, scheduleReqDto);
+    Schedule schedule = scheduleService.modifySchedule(married.getId(), scheduleId, scheduleReqDto, userId);
 
+    if (schedule.getPersonalOwnerId() != null) return ScheduleIdResDto.of(schedule.getId());
     Long peerId = married.getPeerId(userId);
     boolean metadataChanged = !before.getScheduleName().equals(schedule.getScheduleName())
         || !before.getScheduleDate().equals(schedule.getScheduleDate().toString())
@@ -126,7 +128,9 @@ public class ScheduleController implements ScheduleApi {
       @AuthenticatedUser Long userId,
       @AuthenticatedMarried Married married) {
 
-    var deletedDate = scheduleService.deleteSchedule(married.getId(), scheduleId);
+    var before = get(scheduleId, married);
+    var deletedDate = scheduleService.deleteSchedule(married.getId(), scheduleId, userId);
+    if (before.getPersonalOwnerId() != null) return MessageResDto.of("일정 삭제 성공");
 
     notificationService.send(
         List.of(married.getPeerId(userId)),
@@ -147,8 +151,7 @@ public class ScheduleController implements ScheduleApi {
 
     int year = searchReqDto.getYear();
     int month = searchReqDto.getMonth();
-    List<String> scheduledDates = scheduleService.getScheduledDateOnCalendar(married.getId(), year, month);
-    return CalendarResDto.of(year, month, scheduledDates);
+    return scheduleService.calendar(married.getId(), year, month);
   }
 
   @GetMapping("/calendar-daily")
