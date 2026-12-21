@@ -1,6 +1,9 @@
 package com.exciting.vvue.schedule.service;
 
 import com.exciting.vvue.married.model.Married;
+import com.exciting.vvue.schedule.dto.res.ArchivedVisit;
+import static com.exciting.vvue.schedule.dto.res.CalendarResDto.Marker.*;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.exciting.vvue.notification.NotificationService;
 import com.exciting.vvue.notification.config.ScheduledNotification;
 import com.exciting.vvue.notification.model.EventType;
@@ -23,6 +26,32 @@ class VvueRecurrenceTest {
     assertThat(ScheduleOccurrences.occursOn(schedule, day.minusYears(1))).isTrue();
     assertThat(ScheduleOccurrences.occursOn(schedule, day)).isTrue();
     assertThat(ScheduleOccurrences.nextOnOrAfter(schedule, day.plusDays(1))).isEmpty();
+  }
+
+  @org.junit.jupiter.api.Test
+  void calendarSeparatesSpecialAndSharedMarkersWithoutChangingOwnerSlots() {
+    var pair = Married.builder().id(1L).first(User.builder().id(2L).build())
+        .second(User.builder().id(3L).build()).build();
+    var date = LocalDate.of(2027, 2, 20);
+    var shared = Schedule.builder().married(pair).dateType(DateType.NORMAL)
+        .scheduleDate(date).repeatCycle(RepeatCycle.NONREPEAT).build();
+    var first = Schedule.builder().married(pair).dateType(DateType.NORMAL)
+        .scheduleDate(date).repeatCycle(RepeatCycle.NONREPEAT).build();
+    var second = Schedule.builder().married(pair).dateType(DateType.NORMAL)
+        .scheduleDate(date).repeatCycle(RepeatCycle.NONREPEAT).build();
+    ReflectionTestUtils.setField(first, "personalOwnerId", 2L);
+    ReflectionTestUtils.setField(second, "personalOwnerId", 3L);
+    var repository = mock(ScheduleRepository.class);
+    when(repository.findCalendarCandidates(eq(1L), any(), any())).thenReturn(List.of(
+        second, shared, first, Schedule.marryAll(pair, date.minusYears(1), DateType.MALEBIRTHDAY),
+        Schedule.marryAll(pair, date, DateType.WEDDINGANNIVERSARY)));
+    when(repository.findArchivedVisits(eq(1L), any(), any())).thenReturn(
+        List.of(new ArchivedVisit(4L, "산책", date.plusDays(1))));
+    var result = new ScheduleServiceImpl(Clock.systemUTC(), repository, null, null, null)
+        .calendar(1L, 2027, 2);
+    assertThat(result.getOwnerSlots().get("2027-02-20")).containsExactly(0, 1, 2);
+    assertThat(result.getScheduleMarkers().get("2027-02-20")).containsExactly(SPECIAL, SHARED, FIRST, SECOND);
+    assertThat(result.getScheduleMarkers().get("2027-02-21")).containsExactly(SHARED);
   }
 
   @ParameterizedTest
