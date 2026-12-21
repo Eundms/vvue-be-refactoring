@@ -20,6 +20,11 @@ import java.time.YearMonth;
 import java.util.Comparator;
 import java.time.LocalDate;
 import com.exciting.vvue.schedule.dto.res.CalendarResDto;
+import com.exciting.vvue.schedule.dto.res.CalendarResDto.Marker;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -220,7 +225,8 @@ public class ScheduleServiceImpl implements ScheduleService {
 
   @Override
   public CalendarResDto calendar(Long marriedId, int year, int month) {
-    var slots = new java.util.TreeMap<String, java.util.Set<Integer>>();
+    var slots = new TreeMap<String, Set<Integer>>();
+    var markers = new TreeMap<String, Set<Marker>>();
     YearMonth period = YearMonth.of(year, month);
     LocalDate start = period.atDay(1);
     LocalDate end = period.atEndOfMonth();
@@ -229,16 +235,24 @@ public class ScheduleServiceImpl implements ScheduleService {
         .forEach(schedule -> {
           Long owner = schedule.getPersonalOwnerId();
           int slot = owner == null ? 0 : owner.equals(schedule.getMarried().getFirst().getId()) ? 1 : 2;
+          Marker marker = schedule.getDateType() != DateType.NORMAL ? Marker.SPECIAL
+              : slot == 0 ? Marker.SHARED : slot == 1 ? Marker.FIRST : Marker.SECOND;
           java.util.stream.Stream.iterate(
             ScheduleOccurrences.nextOnOrAfter(schedule, start),
             next -> next.isPresent() && !next.get().isAfter(end),
             next -> ScheduleOccurrences.nextOnOrAfter(schedule, next.orElseThrow().plusDays(1)))
-            .forEach(day -> slots.computeIfAbsent(day.orElseThrow().toString(),
-                key -> new java.util.TreeSet<>()).add(slot));
+            .forEach(day -> {
+              String date = day.orElseThrow().toString();
+              slots.computeIfAbsent(date, key -> new TreeSet<>()).add(slot);
+              markers.computeIfAbsent(date, key -> EnumSet.noneOf(Marker.class)).add(marker);
+            });
         });
-    scheduleRepository.findArchivedVisits(marriedId, start, end).forEach(visit ->
-        slots.computeIfAbsent(visit.date().toString(), key -> new java.util.TreeSet<>()).add(0));
-    return new CalendarResDto(year, month, List.copyOf(slots.keySet()), slots);
+    scheduleRepository.findArchivedVisits(marriedId, start, end).forEach(visit -> {
+      String date = visit.date().toString();
+      slots.computeIfAbsent(date, key -> new TreeSet<>()).add(0);
+      markers.computeIfAbsent(date, key -> EnumSet.noneOf(Marker.class)).add(Marker.SHARED);
+    });
+    return new CalendarResDto(year, month, List.copyOf(slots.keySet()), slots, markers);
   }
 
   @Override
