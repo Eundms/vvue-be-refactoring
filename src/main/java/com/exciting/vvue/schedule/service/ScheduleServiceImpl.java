@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.YearMonth;
 import java.util.Comparator;
 import java.time.LocalDate;
+import com.exciting.vvue.schedule.dto.res.CalendarResDto;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,8 +66,8 @@ public class ScheduleServiceImpl implements ScheduleService {
 
   // 일정 등록
   @Override
-  public Schedule addSchedule(Married married, ScheduleReqDto scheduleReqDto) {
-    Schedule schedule = scheduleRepository.save(Schedule.from(scheduleReqDto, married));
+  public Schedule addSchedule(Married married, ScheduleReqDto scheduleReqDto, Long userId) {
+    Schedule schedule = scheduleRepository.save(Schedule.from(scheduleReqDto, married, userId));
     schedule.initializeVisit(scheduleReqDto);
     return schedule;
   }
@@ -122,7 +123,7 @@ public class ScheduleServiceImpl implements ScheduleService {
 
   // 일정 등록
   @Override
-  public Schedule modifySchedule(Long marriedId, Long scheduleId, ScheduleReqDto scheduleReqDto) {
+  public Schedule modifySchedule(Long marriedId, Long scheduleId, ScheduleReqDto scheduleReqDto, Long userId) {
     // 없는 일정을 수정하려고 하는 경우 404
     Schedule schedule =
         scheduleRepository
@@ -132,6 +133,7 @@ public class ScheduleServiceImpl implements ScheduleService {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
     // 받아온 schedule의 일정명, 날짜, 반복 여부를 바꿔준다.
+    schedule.checkEditor(userId);
     schedule.updateSchedule(scheduleReqDto);
     return schedule;
   }
@@ -139,7 +141,7 @@ public class ScheduleServiceImpl implements ScheduleService {
   // 일정 삭제
   @Override
   @Transactional
-  public LocalDate deleteSchedule(Long marriedId, Long scheduleId) {
+  public LocalDate deleteSchedule(Long marriedId, Long scheduleId, Long userId) {
     // 없는 일정을 삭제하려고 하는 경우 404
     Schedule schedule =
         scheduleRepository
@@ -148,6 +150,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     if (!schedule.getMarried().getId().equals(marriedId)) {
       throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
     }
+    schedule.checkEditor(userId);
     if (schedule.getRepeatCycle() != com.exciting.vvue.schedule.model.RepeatCycle.NONREPEAT) {
       var today = LocalDate.now(clock);
       schedule.endRepeat(today);
@@ -212,19 +215,30 @@ public class ScheduleServiceImpl implements ScheduleService {
   // year년 month월의 모든 스케쥴을 가져온다.
   @Override
   public List<String> getScheduledDateOnCalendar(Long marriedId, int year, int month) {
+    return calendar(marriedId, year, month).getScheduledDates();
+  }
+
+  @Override
+  public CalendarResDto calendar(Long marriedId, int year, int month) {
+    var slots = new java.util.TreeMap<String, java.util.Set<Integer>>();
     YearMonth period = YearMonth.of(year, month);
     LocalDate start = period.atDay(1);
     LocalDate end = period.atEndOfMonth();
     // A changed rule and an independently planned visit can both occur in one month.
-    var scheduled = scheduleRepository.findCalendarCandidates(marriedId, start, end).stream()
-        .flatMap(schedule -> java.util.stream.Stream.iterate(
+    scheduleRepository.findCalendarCandidates(marriedId, start, end).stream()
+        .forEach(schedule -> {
+          Long owner = schedule.getPersonalOwnerId();
+          int slot = owner == null ? 0 : owner.equals(schedule.getMarried().getFirst().getId()) ? 1 : 2;
+          java.util.stream.Stream.iterate(
             ScheduleOccurrences.nextOnOrAfter(schedule, start),
             next -> next.isPresent() && !next.get().isAfter(end),
             next -> ScheduleOccurrences.nextOnOrAfter(schedule, next.orElseThrow().plusDays(1)))
-            .map(java.util.Optional::orElseThrow));
-    var archived = scheduleRepository.findArchivedVisits(marriedId, start, end).stream().map(ArchivedVisit::date);
-    return java.util.stream.Stream.concat(scheduled, archived)
-        .distinct().sorted().map(LocalDate::toString).toList();
+            .forEach(day -> slots.computeIfAbsent(day.orElseThrow().toString(),
+                key -> new java.util.TreeSet<>()).add(slot));
+        });
+    scheduleRepository.findArchivedVisits(marriedId, start, end).forEach(visit ->
+        slots.computeIfAbsent(visit.date().toString(), key -> new java.util.TreeSet<>()).add(0));
+    return new CalendarResDto(year, month, List.copyOf(slots.keySet()), slots);
   }
 
   @Override
@@ -238,6 +252,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     return
         scheduleRepository.findCalendarCandidates(marriedId, date, date).stream()
             .filter(schedule -> ScheduleOccurrences.occursOn(schedule, date))
+            .sorted(Comparator.comparing(Schedule::getStartTime, Comparator.nullsFirst(Comparator.naturalOrder())))
             .map(schedule -> ScheduleResDto.forVisit(schedule, date))
             .map(
                 scheduleResDto -> {

@@ -3,6 +3,8 @@ package com.exciting.vvue.schedule.model;
 import com.exciting.vvue.married.model.Married;
 import com.exciting.vvue.schedule.dto.req.ScheduleReqDto;
 import java.time.LocalDate;
+import com.exciting.vvue.common.exception.ErrorCode;
+import com.exciting.vvue.common.exception.VvueException;
 import java.util.List;
 import com.exciting.vvue.common.persistence.CalendarDateJdbcType;
 import org.hibernate.annotations.JdbcType;
@@ -30,6 +32,35 @@ public class Schedule {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
+  @Column(name = "personal_owner_id")
+  private Long personalOwnerId;
+  @Column(name = "start_time")
+  private java.time.LocalTime startTime;
+  @Column(name = "end_time")
+  private java.time.LocalTime endTime;
+
+  public void checkEditor(Long userId) {
+    if (personalOwnerId != null && !personalOwnerId.equals(userId)) {
+      throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
+    }
+  }
+
+  private void applyTime(ScheduleReqDto request) {
+    var start = request.getStartTime();
+    var end = request.getEndTime();
+    if (request.getAllDay() == null && start == null && end == null) return;
+    if (Boolean.TRUE.equals(request.getAllDay())) {
+      startTime = null;
+      endTime = null;
+      return;
+    }
+    if (start == null || (end != null && !end.isAfter(start))) {
+      throw new VvueException(ErrorCode.BAD_REQUEST);
+    }
+    startTime = start;
+    endTime = end;
+  }
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn
   private Married married;
@@ -120,6 +151,10 @@ public class Schedule {
   }
 
   public static Schedule from(ScheduleReqDto scheduleReqDto, Married married) {
+    return from(scheduleReqDto, married, null);
+  }
+
+  public static Schedule from(ScheduleReqDto scheduleReqDto, Married married, Long userId) {
     Schedule schedule = Schedule.builder()
         .married(married)
         .scheduleDate(scheduleReqDto.getScheduleDate())
@@ -128,6 +163,11 @@ public class Schedule {
         .dateType(DateType.NORMAL)
         .build();
 
+    if (Boolean.TRUE.equals(scheduleReqDto.getPersonal())) {
+      if (userId == null) throw new VvueException(ErrorCode.FORBIDDEN_ACCESS);
+      schedule.personalOwnerId = userId;
+    }
+    schedule.applyTime(scheduleReqDto);
     return schedule;
   }
 
@@ -166,6 +206,10 @@ public class Schedule {
   }
 
   public void updateSchedule(ScheduleReqDto scheduleReqDto) {
+    if (scheduleReqDto.getPersonal() != null && scheduleReqDto.getPersonal() != (personalOwnerId != null)) {
+      throw new VvueException(ErrorCode.BAD_REQUEST);
+    }
+    applyTime(scheduleReqDto);
     if (repeatCycle == RepeatCycle.NONREPEAT && scheduleReqDto.getRepeatCycle() == RepeatCycle.NONREPEAT) {
       var visit = visitOn(scheduleDate);
       if (visit != null) visit.moveTo(scheduleReqDto.getScheduleDate());

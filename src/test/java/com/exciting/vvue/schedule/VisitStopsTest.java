@@ -24,6 +24,7 @@ class VisitStopsTest {
     var previous = List.of(new PlannedStop("LP 바", null, null));
     var request = mock(ScheduleReqDto.class);
     when(request.getRepeatCycle()).thenReturn(cycle);
+    when(request.getAllDay()).thenReturn(null);
     when(request.getScheduleDate()).thenReturn(date);
     when(request.getPlannedStops()).thenReturn(current);
     var schedule = Schedule.from(request, mock(Married.class));

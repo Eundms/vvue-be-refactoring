@@ -63,8 +63,12 @@ public class ScheduledNotification {
         } else { // NORMAL
           // [부부모두] 일정
           eventType = EventType.SCHEDULE_REMIND;
-          receiverIds.add(schedule.getMarried().getFirst().getId());
-          receiverIds.add(schedule.getMarried().getSecond().getId());
+          if (schedule.getPersonalOwnerId() != null) {
+            receiverIds.add(schedule.getPersonalOwnerId());
+          } else {
+            receiverIds.add(schedule.getMarried().getFirst().getId());
+            receiverIds.add(schedule.getMarried().getSecond().getId());
+          }
           bodyArgs = new String[]{schedule.getScheduleName(), String.valueOf(day)};
 
         }
