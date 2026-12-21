@@ -8,7 +8,7 @@ import org.hibernate.annotations.Check;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-// ddl-auto installations use the same constraints as V23. The composite foreign keys keep
+// ddl-auto installations use the same constraints as V25. The composite foreign keys keep
 // every choice, answer and round on the originally published revision.
 @Entity
 @Table(name = "taste_question_version", uniqueConstraints = {

@@ -40,7 +40,7 @@ class TasteSchemaTest {
     for (String table : new String[]{"taste_answer_item","taste_answer","taste_round",
         "taste_option","taste_question_version"}) db.execute("drop table " + table);
     var migration = new ResourceDatabasePopulator(
-        new ClassPathResource("db/migration/V23__taste_notes.sql"));
+        new ClassPathResource("db/migration/V25__taste_notes.sql"));
     migration.execute(db.getDataSource());
     migration.execute(db.getDataSource());
     assertKeys();
