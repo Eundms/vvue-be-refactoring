@@ -3,7 +3,9 @@ package com.exciting.vvue.taste;
 import com.exciting.vvue.notification.TasteNotifications;
 import com.exciting.vvue.schedule.service.ScheduleTime;
 import java.time.Clock;
-import java.time.LocalDate;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
@@ -18,16 +20,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 @RequiredArgsConstructor
 class TasteScheduler {
+  static final DayOfWeek DAY = DayOfWeek.FRIDAY;
+  static final LocalTime TIME = LocalTime.of(19, 30);
   private final JdbcTemplate db;
   private final Clock clock;
   private final TransactionTemplate transactions;
   private final TasteCatalog catalog;
   private final TasteNotifications notifications;
 
-  @Scheduled(cron = "0 30 19 * * TUE,FRI", zone = ScheduleTime.ZONE)
+  @Scheduled(cron = "0 30 19 * * FRI", zone = ScheduleTime.ZONE)
   public void publish() {
-    var zone = ZoneId.of(ScheduleTime.ZONE);
-    long slot = LocalDate.now(clock.withZone(zone)).atTime(19, 30).atZone(zone).toInstant().toEpochMilli();
+    var now = ZonedDateTime.now(clock.withZone(ZoneId.of(ScheduleTime.ZONE)));
+    if (now.getDayOfWeek() != DAY || now.toLocalTime().isBefore(TIME)) return;
+    long slot = now.with(TIME).toInstant().toEpochMilli();
     long lastId = db.queryForObject("select coalesce(max(id),0) from married", Long.class);
     long cursor = 0;
     while (cursor < lastId) {

@@ -39,8 +39,9 @@ class TasteCatalog implements ApplicationRunner {
       }
       if (codes.isEmpty() || schedule.order.size() != codes.size()
           || !codes.equals(new HashSet<>(schedule.order))
-          || !schedule.timeZone.equals(ScheduleTime.ZONE) || !schedule.localTime.equals("19:30")
-          || !schedule.weekdays.equals(List.of("TUESDAY", "FRIDAY")))
+          || !schedule.timeZone.equals(ScheduleTime.ZONE)
+          || !schedule.localTime.equals(TasteScheduler.TIME.toString())
+          || !schedule.weekdays.equals(List.of(TasteScheduler.DAY.name())))
         throw new IllegalArgumentException("Invalid taste delivery schedule");
       return edition;
     } catch (IOException e) {

@@ -9,7 +9,6 @@
   "delivery": {
     "timeZone": "Asia/Seoul",
     "weekdays": [
-      "TUESDAY",
       "FRIDAY"
     ],
     "localTime": "19:30",
