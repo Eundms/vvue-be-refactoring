@@ -1,27 +1,98 @@
 package com.exciting.vvue.cycle;
 
-import com.exciting.vvue.user.model.User;
-import jakarta.persistence.*;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
+import com.exciting.vvue.cycle.CycleController.State;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
+import java.time.LocalDate;
+import java.util.Objects;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.DependsOn;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
-// Match V26 on ddl-auto installations. CycleStore owns the versioned writes.
-@Entity
-@Table(name = "private_cycle")
+@Component
+@DependsOn("entityManagerFactory")
+@RequiredArgsConstructor
 class CycleSchema {
-  @Id
-  @Column(name = "owner_id")
-  Long ownerId;
+  private final JdbcTemplate jdbc;
+  private final CycleStore store;
+  private final ObjectMapper mapper;
 
-  @MapsId
-  @OneToOne(optional = false, fetch = FetchType.LAZY)
-  @JoinColumn(name = "owner_id")
-  @OnDelete(action = OnDeleteAction.CASCADE)
-  User owner;
+  private boolean exists(String table) {
+    return Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) c -> {
+      var meta = c.getMetaData();
+      try (var rows = meta.getTables(c.getCatalog(),c.getSchema(),"%",new String[]{"TABLE","BASE TABLE"})) {
+        while (rows.next()) if (table.equalsIgnoreCase(rows.getString("TABLE_NAME"))) return true;
+        return false;
+      }
+    }));
+  }
 
-  @Column(nullable = false)
-  long revision;
+  @PostConstruct
+  void initialize() {
+    var ds = Objects.requireNonNull(jdbc.getDataSource());
+    new ResourceDatabasePopulator(new ClassPathResource("db/migration/V27__calendar_dates.sql")).execute(ds);
+    boolean legacy = exists("private_cycle");
+    boolean pending = exists("private_cycle_v26_pending");
+    if (!legacy && !pending) return;
+    if ((legacy && pending) || exists("private_cycle_v26_backup")) throw invalid();
+    if (legacy) {
+      jdbc.query("SELECT revision,payload FROM private_cycle", rs -> {
+        decode(rs.getLong(1),rs.getString(2));
+      });
+      // The metadata lock drains in-flight legacy writes before the final read.
+      jdbc.execute("ALTER TABLE private_cycle RENAME TO private_cycle_v26_pending");
+    }
+    var tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
+    try {
+      tx.executeWithoutResult(status ->
+          jdbc.query("SELECT owner_id,revision,payload FROM private_cycle_v26_pending FOR UPDATE",rs -> {
+            long owner = rs.getLong(1);
+            var state = decode(rs.getLong(2),rs.getString(3));
+            // A restart between commit and rename must only verify the previous import.
+            if (store.load(owner).revision() == 0) store.importLegacy(owner,state);
+            if (!state.equals(store.load(owner))) throw invalid();
+          }));
+    } catch (RuntimeException failure) {
+      if (legacy && jdbc.queryForObject("SELECT COUNT(*) FROM cycle_setting",Long.class) == 0)
+        jdbc.execute("ALTER TABLE private_cycle_v26_pending RENAME TO private_cycle");
+      throw failure;
+    }
+    jdbc.execute("ALTER TABLE private_cycle_v26_pending RENAME TO private_cycle_v26_backup");
+  }
 
-  @Column(nullable = false, columnDefinition = "LONGTEXT")
-  String payload;
+  private State decode(long revision, String payload) {
+    try {
+      var s = mapper.readValue(payload,State.class);
+      if (s == null || revision < 1 || revision != s.revision() || s.records() == null ||
+          s.plan().interval() < 15 || s.plan().interval() > 365 || s.plan().duration() < 1 ||
+          s.plan().duration() > 364 || s.plan().variable()) throw invalid();
+      LocalDate previous = LocalDate.of(1899,12,31);
+      for (var p : s.records()) {
+        if (p == null || p.start() == null || !p.start().isAfter(previous)
+            || (p.end() != null && p.end().isBefore(p.start()))) throw invalid();
+        previous = p.end() == null ? LocalDate.MAX : p.end();
+      }
+      if (!Objects.equals(s.plan().anchor(),s.records().isEmpty() ? null : s.records().getLast().start()))
+        throw invalid();
+      if (s.hold() != null && (s.share() == null || s.hold().through() == null ||
+          s.hold().plan() == null || s.hold().plan().interval() < 15 || s.hold().plan().duration() < 1))
+        throw invalid();
+      if (s.share() != null && s.link() == null) throw invalid();
+      return s.share() == null
+          ? new State(revision,s.records(),s.plan(),null,null,null,false,s.automatic()) : s;
+    } catch (JsonProcessingException failure) {
+      throw invalid();
+    }
+  }
+
+  private IllegalStateException invalid() {
+    return new IllegalStateException("Calendar migration verification failed");
+  }
 }
