@@ -100,6 +100,15 @@ public class MemoryAddSelectTest {
     registry.add("spring.redis.port", () -> redisContainer.getMappedPort(6379));
   }
 
+  // This container is reused across fresh JPA contexts. Release the JDBC-only
+  // foreign key before Hibernate recreates the user table for the next case.
+  @org.junit.jupiter.api.AfterEach
+  void releaseCalendarTables() {
+    jdbcTemplate.execute("DROP TABLE IF EXISTS testvvue.cycle_sharing");
+    jdbcTemplate.execute("DROP TABLE IF EXISTS testvvue.cycle_record");
+    jdbcTemplate.execute("DROP TABLE IF EXISTS testvvue.cycle_setting");
+  }
+
   @BeforeEach
   void setup() throws Exception {
     setupDatabase();
