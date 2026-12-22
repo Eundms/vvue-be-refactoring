@@ -3,6 +3,10 @@
 > 부부일정추억애플리케이션 리팩토링   
 > 기존 : https://github.com/VVUE-EXcITing/VVUE-BE
 
+## 배포
+
+`master`에 푸시하면 GitHub Actions에서 Gradle 빌드만 실행한다. API 회귀 테스트와 서울 운영 배포는 Jenkins에서 진행하고 Argo CD가 변경 사항을 적용한다.
+
 ## New Features
 
 - 장소별 추억 조회 기능 : 마이 탭에서 확인 가능
