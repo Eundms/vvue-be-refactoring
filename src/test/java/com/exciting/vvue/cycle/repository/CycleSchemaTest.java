@@ -1,6 +1,12 @@
-package com.exciting.vvue.cycle;
+package com.exciting.vvue.cycle.repository;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.exciting.vvue.cycle.domain.CycleSharing;
+import com.exciting.vvue.cycle.domain.CyclePlan;
+import com.exciting.vvue.cycle.domain.CycleDisplay;
+import com.exciting.vvue.cycle.domain.CycleState;
+import com.exciting.vvue.cycle.domain.CycleSettings.Automatic;
+import com.exciting.vvue.cycle.domain.CycleSharing.Hold;
 
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
@@ -27,7 +33,7 @@ class CycleSchemaTest {
     db.update("INSERT INTO cycle_record VALUES(3,'2026-12-01','2026-12-04')");
     db.update("INSERT INTO cycle_sharing(owner_id,link_id,confirmed,share_actual,share_periods,share_fertile,share_ovulation) VALUES(3,5,true,false,true,false,false)");
     new ResourceDatabasePopulator(new ClassPathResource("db/migration/V26__private_cycle.sql")).execute(ds);
-    var store = new CycleStore(db);
+    var store = new CycleRepository(db);
     var schema = new CycleSchema(db,store,Jackson2ObjectMapperBuilder.json().build());
     db.update("INSERT INTO private_cycle VALUES(1,7,?)","""
         {"revision":7,"records":[{"start":"2026-12-24","end":"2026-12-28"},{"start":"2027-01-23"}],
@@ -49,30 +55,30 @@ class CycleSchemaTest {
     assertEquals(7,s.revision());
     assertEquals(2,s.records().size());
     assertNull(s.records().getLast().end());
-    assertEquals(new CycleController.Automatic(false,true),s.automatic());
-    assertEquals(new CycleController.Share(false,true,false,false),s.consent(3L));
+    assertEquals(new Automatic(false,true),s.settings().automatic());
+    assertEquals(new CycleSharing(false,true,false,false),s.consent(3L));
     assertNull(store.load(2).consent(3L));
     assertEquals(28,s.published(LocalDate.parse("2027-01-25")).interval());
     assertEquals(31,s.published(LocalDate.parse("2027-01-26")).interval());
-    assertFalse(store.save(1,s));
+    assertFalse(store.save(1, s, null));
     assertNull(store.loadDisplay(3));
     assertEquals(11,store.load(3).revision());
-    assertEquals(31,store.load(3).plan().interval());
+    assertEquals(31,store.load(3).settings().interval());
     assertEquals(LocalDate.parse("2026-12-01"),store.load(3).records().getFirst().start());
-    assertEquals(new CycleController.Share(false,true,false,false),store.load(3).consent(5L));
+    assertEquals(new CycleSharing(false,true,false,false),store.load(3).consent(5L));
     assertNull(store.loadDisplay(1));
-    var display = new CycleController.Display(true,false,true,true,false);
+    var display = new CycleDisplay(true,false,true,true,false);
     assertTrue(store.saveDisplay(1,7,display));
     schema.initialize();
-    assertEquals(display,new CycleStore(db).loadDisplay(1));
+    assertEquals(display,new CycleRepository(db).loadDisplay(1));
     assertEquals(s.hold(),store.load(1).hold());
     assertEquals(s.share(),store.load(1).share());
-    var bounds = new CycleController.Plan(LocalDate.parse("2026-12-24"),34,5,true,25,34);
-    var held = new CycleController.Hold(bounds,LocalDate.parse("2027-01-31"));
-    assertTrue(store.save(1,new CycleController.State(9,s.records(),s.plan(),s.link(),
-        s.share(),held,s.confirmed(),s.automatic())));
+    var bounds = new CyclePlan(LocalDate.parse("2026-12-24"),34,5,true,25,34);
+    var held = new Hold(bounds,LocalDate.parse("2027-01-31"));
+    assertTrue(store.save(1,new CycleState(9,s.records(),s.settings(),s.link(),
+        s.share(),held,s.confirmed()), null));
     schema.initialize();
-    assertEquals(held,new CycleStore(db).load(1).hold());
+    assertEquals(held,new CycleRepository(db).load(1).hold());
     db.update("DELETE FROM user");
     for (String table : new String[]{"cycle_setting","cycle_record","cycle_sharing","private_cycle_v26_backup"})
       assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class));

@@ -4,6 +4,14 @@
 
 자동 계산은 마지막 두 시작일의 간격과 가장 최근에 끝난 기록의 길이를 각각 사용한다. 진행 중인 기록은 시작일만 반영한다. 자료가 없으면 저장한 기준값을 쓴다. V26에 모드가 없으므로 28일과 5일은 항목별로 자동으로 전환하고 나머지는 직접 설정으로 유지한다. 표본 수와 변동 폭 기준은 앱의 표시 정책이다. [ASRM의 달력 추정법](https://www.asrm.org/practice-guidance/practice-committee-documents/optimizing-natural-fertility-a-committee-opinion-2021/)을 참고한 예상치로 피임 판단에 사용할 수 없다.
 
+## 코드 구조
+
+- `controller/CycleController`는 인증된 사용자 ID를 전달하고 처리 결과를 HTTP 응답으로 변환한다.
+- `service/CycleService`는 연결과 편집 권한을 확인하고 트랜잭션 안에서 조회와 저장을 조율한다.
+- `domain/CycleHistory`와 `CycleSettings`는 기록과 설정으로 계산 기준을 결정한다. `CycleSharing`은 이전 예측을 언제까지 유지할지 결정한다.
+- `domain/CyclePredictionPolicy`는 본인과 상대방의 예측을 별도로 만든다. 상대방 경로에서는 현재 연결에 대한 동의를 먼저 확인하고 공개 가능한 기준만 사용한다.
+- `repository/CycleRepository`는 SQL과 버전 검사를 담당한다. V26 원문 해석은 `CycleSchema`에만 남긴다.
+
 ## 배포
 
 단일 인스턴스 교체 시 새 서버가 V27 테이블을 만들고 원본을 사전 검사한다. private_cycle을 private_cycle_v26_pending으로 변경한 뒤 한 트랜잭션에서 이관하고 계정마다 다시 읽어 대조한다. 이때 구버전의 해당 API만 잠시 실패할 수 있다. 완료하면 private_cycle_v26_backup으로 바뀐다. 원본은 기존과 같은 접근 제한과 계정 삭제 연쇄 처리를 유지한다. 보관 종료 시 운영 백업 정책에 따라 별도로 폐기한다.
