@@ -1,6 +1,12 @@
-package com.exciting.vvue.cycle;
+package com.exciting.vvue.cycle.repository;
 
-import com.exciting.vvue.cycle.CycleController.State;
+import com.exciting.vvue.cycle.domain.CyclePlan;
+import com.exciting.vvue.cycle.domain.CycleRecord;
+import com.exciting.vvue.cycle.domain.CycleSettings;
+import com.exciting.vvue.cycle.domain.CycleSettings.Automatic;
+import com.exciting.vvue.cycle.domain.CycleSharing;
+import com.exciting.vvue.cycle.domain.CycleSharing.Hold;
+import com.exciting.vvue.cycle.domain.CycleState;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
@@ -21,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 class CycleSchema {
   private final JdbcTemplate jdbc;
-  private final CycleStore store;
+  private final CycleRepository store;
   private final ObjectMapper mapper;
 
   private boolean exists(String table) {
@@ -57,6 +63,21 @@ class CycleSchema {
         jdbc.execute("ALTER TABLE cycle_setting ADD COLUMN IF NOT EXISTS display_enabled BOOLEAN NULL");
       }
     }
+    boolean hasBounds = jdbc.query("SELECT * FROM cycle_sharing WHERE 1=0", rs -> {
+      var meta = rs.getMetaData();
+      for (int i=1; i<=meta.getColumnCount(); i++)
+        if ("held_longest".equalsIgnoreCase(meta.getColumnName(i))) return true;
+      return false;
+    });
+    if (!hasBounds) {
+      if (Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) c ->
+          c.getMetaData().getDatabaseProductName().equals("MySQL")))) {
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V29__calendar_window.sql")).execute(ds);
+      } else {
+        jdbc.execute("ALTER TABLE cycle_sharing ADD COLUMN IF NOT EXISTS held_shortest INT NULL");
+        jdbc.execute("ALTER TABLE cycle_sharing ADD COLUMN IF NOT EXISTS held_longest INT NULL");
+      }
+    }
     boolean legacy = exists("private_cycle");
     boolean pending = exists("private_cycle_v26_pending");
     if (!legacy && !pending) return;
@@ -86,10 +107,15 @@ class CycleSchema {
     jdbc.execute("ALTER TABLE private_cycle_v26_pending RENAME TO private_cycle_v26_backup");
   }
 
-  private State decode(long revision, String payload) {
+  // V26 alone persisted an anchor and omitted some automatic mode flags.
+  private record LegacyState(long revision, java.util.List<CycleRecord> records, CyclePlan plan,
+                             Long link, CycleSharing share, Hold hold, boolean confirmed,
+                             Automatic automatic) {}
+
+  private CycleState decode(long revision, String payload) {
     try {
-      var s = mapper.readValue(payload,State.class);
-      if (s == null || revision < 1 || revision != s.revision() || s.records() == null ||
+      var s = mapper.readValue(payload, LegacyState.class);
+      if (s == null || revision < 1 || revision != s.revision() || s.records() == null || s.plan() == null ||
           s.plan().interval() < 15 || s.plan().interval() > 365 || s.plan().duration() < 1 ||
           s.plan().duration() > 364 || s.plan().variable()) throw invalid();
       LocalDate previous = LocalDate.of(1899,12,31);
@@ -104,8 +130,12 @@ class CycleSchema {
           s.hold().plan() == null || s.hold().plan().interval() < 15 || s.hold().plan().duration() < 1))
         throw invalid();
       if (s.share() != null && s.link() == null) throw invalid();
-      return s.share() == null
-          ? new State(revision,s.records(),s.plan(),null,null,null,false,s.automatic()) : s;
+      var plan = s.plan();
+      var automatic = s.automatic() == null
+          ? new Automatic(plan.interval() == 28, plan.duration() == 5) : s.automatic();
+      var settings = new CycleSettings(plan.interval(), plan.duration(), automatic);
+      return new CycleState(revision, s.records(), settings, s.share() == null ? null : s.link(),
+          s.share(), s.hold(), s.share() != null && s.confirmed());
     } catch (JsonProcessingException failure) {
       throw invalid();
     }
