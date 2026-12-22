@@ -9,7 +9,7 @@ permissions:
 jobs:
   policy:
     name: Jarvis branch policy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +35,7 @@ jobs:
           fi
   tests:
     name: Jarvis regression
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -45,4 +45,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: bash gradlew --no-daemon test
+          cache: gradle
+      - name: Use a Maven Central mirror before the shared runner fallback
+        run: |
+          cat > "$RUNNER_TEMP/central.gradle" <<'GRADLE'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              gradlePluginPortal()
+            }
+            settings.dependencyResolutionManagement.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          GRADLE
+          bash gradlew --no-daemon --max-workers=2 -I "$RUNNER_TEMP/central.gradle" test
