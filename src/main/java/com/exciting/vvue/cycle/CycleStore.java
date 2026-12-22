@@ -43,6 +43,38 @@ class CycleStore {
     },owner).stream().findFirst().orElseGet(State::empty);
   }
 
+  Display loadDisplay(long owner) {
+    return jdbc.query("""
+        SELECT display_enabled,display_actual,display_periods,display_fertile,display_ovulation
+          FROM cycle_setting WHERE owner_id=? AND display_enabled IS NOT NULL
+        """, (rs,i) -> new Display(rs.getBoolean(1),rs.getBoolean(2),rs.getBoolean(3),
+            rs.getBoolean(4),rs.getBoolean(5)),owner).stream().findFirst().orElse(null);
+  }
+
+  @Transactional
+  boolean saveDisplay(long owner, long revision, Display display) {
+    if (revision == 0) {
+      try {
+        jdbc.update("""
+            INSERT INTO cycle_setting(owner_id,revision,interval_days,duration_days,auto_interval,auto_duration)
+            VALUES (?,1,28,5,TRUE,TRUE)
+            """,owner);
+      } catch (DuplicateKeyException conflict) {
+        return false;
+      }
+    } else if (jdbc.update("UPDATE cycle_setting SET revision=revision+1 WHERE owner_id=? AND revision=?",
+        owner,revision) != 1) return false;
+    setDisplay(owner,display);
+    return true;
+  }
+
+  void setDisplay(long owner, Display display) {
+    jdbc.update("""
+        UPDATE cycle_setting SET display_enabled=?,display_actual=?,display_periods=?,
+            display_fertile=?,display_ovulation=? WHERE owner_id=?
+        """,display.enabled(),display.actual(),display.periods(),display.fertile(),display.ovulation(),owner);
+  }
+
   @Transactional
   boolean save(long owner, State state) {
     if (state.revision() == 1) {

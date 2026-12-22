@@ -77,7 +77,17 @@ public class CycleController {
       return hold != null && !today.isAfter(hold.through) ? hold.plan : effective();
     }
   }
-  record Edit(long owner, long revision, List<Period> records, int interval, int duration, Long link, Share share, Automatic automatic) {}
+  record Display(boolean enabled, boolean actual, boolean periods, boolean fertile, boolean ovulation) {
+    boolean valid() { return !enabled || actual || periods || fertile || ovulation; }
+  }
+  record DisplayEdit(long owner, long revision, Long link, Display display) {}
+  record Edit(long owner, long revision, List<Period> records, int interval, int duration, Long link,
+              Share share, Automatic automatic, @JsonInclude(JsonInclude.Include.ALWAYS) Display display) {
+    Edit(long owner, long revision, List<Period> records, int interval, int duration, Long link,
+         Share share, Automatic automatic) {
+      this(owner,revision,records,interval,duration,link,share,automatic,null);
+    }
+  }
   @JsonInclude(JsonInclude.Include.NON_NULL)
   record Layer(List<Period> actual, List<Period> periods, List<String> ovulation, List<Period> fertile) {}
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -137,7 +147,7 @@ public class CycleController {
   private ResponseEntity<View> view(State state, Pair pair, LocalDate today) {
     long viewer = AuthContext.getUserId();
     var mine = pair.canEdit ? new Edit(viewer, state.revision,state.records,state.plan.interval,state.plan.duration,
-        pair.link,state.consent(pair.link),state.automatic) : null;
+        pair.link,state.consent(pair.link),state.automatic,store.loadDisplay(viewer)) : null;
     State peer = pair.peer == null ? State.empty() : store.load(pair.peer);
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new View(viewer,pair.link,today,mine,
         pair.canEdit ? layer(state,new Share(true,true,true,true),state.effective(),today,true) : null,
@@ -155,6 +165,7 @@ public class CycleController {
   }
 
   private boolean valid(Edit edit, LocalDate today) {
+    if (edit.display != null && !edit.display.valid()) return false;
     if (edit.interval < 15 || edit.interval > 365 || edit.duration < 1
         || edit.duration > 364 || edit.records == null || edit.records.size()>2000) return false;
     LocalDate previous = LocalDate.of(1899,12,31);
@@ -182,6 +193,21 @@ public class CycleController {
     if (plan.anchor != null && today.isBefore(window.start) && plan.anchor.isBefore(window.start.minusDays(published.interval / 2))
         && !plan.anchor.equals(published.anchor)) return null;
     return new Hold(published, window.end);
+  }
+
+  // Display-only writes never reconcile records, sharing consent or a frozen forecast.
+  @PutMapping("/display")
+  @Transactional
+  public ResponseEntity<View> updateDisplay(@RequestBody DisplayEdit edit) {
+    Long owner = AuthContext.getUserId();
+    if (owner == null) return ResponseEntity.status(401).build();
+    Pair pair = pair(owner);
+    if (!pair.canEdit || owner != edit.owner) return ResponseEntity.status(403).build();
+    if (edit.display == null || !edit.display.valid() || edit.revision < 0)
+      return ResponseEntity.badRequest().build();
+    if (!Objects.equals(pair.link,edit.link) || !store.saveDisplay(owner,edit.revision,edit.display))
+      return ResponseEntity.status(409).build();
+    return view(store.load(owner),pair,today());
   }
 
   @PutMapping
@@ -213,6 +239,7 @@ public class CycleController {
     State next = new State(old.revision+1, edit.records,plan,pair.link,edit.share,
         freeze(old,edit,effective,today),true,automatic);
     if (!store.save(owner,next)) return ResponseEntity.status(409).build();
+    if (edit.display != null) store.setDisplay(owner,edit.display);
     return view(next,pair,today);
   }
 }

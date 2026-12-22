@@ -21,7 +21,11 @@ class CycleSchemaTest {
     var ds = new DriverManagerDataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword());
     var db = new JdbcTemplate(ds);
     db.execute("CREATE TABLE user(id bigint primary key)");
-    db.update("INSERT INTO user VALUES (1),(2)");
+    db.update("INSERT INTO user VALUES (1),(2),(3)");
+    new ResourceDatabasePopulator(new ClassPathResource("db/migration/V27__calendar_dates.sql")).execute(ds);
+    db.update("INSERT INTO cycle_setting VALUES(3,11,31,4,false,true)");
+    db.update("INSERT INTO cycle_record VALUES(3,'2026-12-01','2026-12-04')");
+    db.update("INSERT INTO cycle_sharing(owner_id,link_id,confirmed,share_actual,share_periods,share_fertile,share_ovulation) VALUES(3,5,true,false,true,false,false)");
     new ResourceDatabasePopulator(new ClassPathResource("db/migration/V26__private_cycle.sql")).execute(ds);
     var store = new CycleStore(db);
     var schema = new CycleSchema(db,store,Jackson2ObjectMapperBuilder.json().build());
@@ -51,6 +55,18 @@ class CycleSchemaTest {
     assertEquals(28,s.published(LocalDate.parse("2027-01-25")).interval());
     assertEquals(31,s.published(LocalDate.parse("2027-01-26")).interval());
     assertFalse(store.save(1,s));
+    assertNull(store.loadDisplay(3));
+    assertEquals(11,store.load(3).revision());
+    assertEquals(31,store.load(3).plan().interval());
+    assertEquals(LocalDate.parse("2026-12-01"),store.load(3).records().getFirst().start());
+    assertEquals(new CycleController.Share(false,true,false,false),store.load(3).consent(5L));
+    assertNull(store.loadDisplay(1));
+    var display = new CycleController.Display(true,false,true,true,false);
+    assertTrue(store.saveDisplay(1,7,display));
+    schema.initialize();
+    assertEquals(display,new CycleStore(db).loadDisplay(1));
+    assertEquals(s.hold(),store.load(1).hold());
+    assertEquals(s.share(),store.load(1).share());
     db.update("DELETE FROM user");
     for (String table : new String[]{"cycle_setting","cycle_record","cycle_sharing","private_cycle_v26_backup"})
       assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class));

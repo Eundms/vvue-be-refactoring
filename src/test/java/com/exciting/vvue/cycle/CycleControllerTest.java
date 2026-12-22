@@ -355,4 +355,66 @@ class CycleControllerTest {
     AuthContext.clear();
     return api;
   }
+
+  @Test void displayOnlyIsOwnerScopedAndVersioned() throws Exception {
+    var owner = api(1,21);
+    var fields = new CycleController.Display(true,false,true,true,false);
+    var first = new CycleController.DisplayEdit(1,0,3L,fields);
+    assertTrue(mapper.valueToTree(owner.get().getBody()).at("/mine/display").isNull());
+    assertEquals(403,api(2,21).updateDisplay(first).getStatusCode().value());
+    assertEquals(403,api(1,21).updateDisplay(new CycleController.DisplayEdit(2,0,3L,fields)).getStatusCode().value());
+    assertEquals(409,owner.updateDisplay(new CycleController.DisplayEdit(1,0,4L,fields)).getStatusCode().value());
+    assertEquals(400,owner.updateDisplay(new CycleController.DisplayEdit(1,0,3L,
+        new CycleController.Display(true,false,false,false,false))).getStatusCode().value());
+    var saved = owner.updateDisplay(first).getBody().mine();
+    assertEquals(fields,saved.display());
+    assertTrue(saved.records().isEmpty());
+    assertNull(saved.share());
+    assertEquals(BOTH,saved.automatic());
+    assertEquals(409,owner.updateDisplay(first).getStatusCode().value());
+    assertEquals(fields,api(1,22).get().getBody().mine().display());
+    assertEquals(fields,owner.update(edit(1,only,previous)).getBody().mine().display());
+    assertFalse(mapper.writeValueAsString(api(2,22).get().getBody()).contains("display"));
+    AuthContext.clear();
+    assertEquals(401,owner.updateDisplay(first).getStatusCode().value());
+  }
+
+  @Test void displayPreferencePreservesHoldAndSharedTimeline() {
+    var flags = new CycleController.Display(true,true,false,false,true);
+    var saved = api(1,21).update(new CycleController.Edit(1,0,List.of(previous),28,5,3L,only,NEITHER,flags));
+    assertEquals(flags,saved.getBody().mine().display());
+    api(1,23).update(edit(1,only,previous,current));
+    var before = store.load(1);
+    assertNotNull(before.hold());
+    var peer = api(2,24).get().getBody().partner();
+    var off = new CycleController.Display(false,true,false,false,true);
+    var result = api(1,24).updateDisplay(new CycleController.DisplayEdit(1,2,3L,off)).getBody();
+    assertEquals(off,result.mine().display());
+    assertEquals(before.records(),result.mine().records());
+    assertEquals(before.share(),result.mine().share());
+    assertEquals(before.hold(),store.load(1).hold());
+    assertEquals(peer,api(2,24).get().getBody().partner());
+    assertEquals(409,api(1,24).updateDisplay(new CycleController.DisplayEdit(1,2,3L,flags)).getStatusCode().value());
+    assertEquals(off,api(1,24).get().getBody().mine().display());
+  }
+
+  @Test void displayHttpRoundTrip() throws Exception {
+    var controller = api(1,21);
+    var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller).build();
+    var request = """
+        {"owner":1,"revision":0,"link":3,
+         "display":{"enabled":true,"actual":false,"periods":true,"fertile":false,"ovulation":true}}
+        """;
+    var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        .put("/cycle/display").contentType("application/json").content(request)).andReturn().getResponse();
+    assertEquals(200,response.getStatus());
+    var expected = mapper.readTree(request).get("display");
+    assertEquals(expected,mapper.readTree(response.getContentAsString()).at("/mine/display"));
+    var next = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        .get("/cycle")).andReturn().getResponse();
+    assertEquals(expected,mapper.readTree(next.getContentAsString()).at("/mine/display"));
+    assertEquals(409,mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+        .put("/cycle/display").contentType("application/json").content(request))
+        .andReturn().getResponse().getStatus());
+  }
 }

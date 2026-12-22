@@ -38,6 +38,25 @@ class CycleSchema {
   void initialize() {
     var ds = Objects.requireNonNull(jdbc.getDataSource());
     new ResourceDatabasePopulator(new ClassPathResource("db/migration/V27__calendar_dates.sql")).execute(ds);
+    // V28 is a single atomic ALTER on MySQL. Older rows have no device preference yet.
+    var columns = jdbc.query("SELECT * FROM cycle_setting WHERE 1=0", rs -> {
+      var names = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+      var meta = rs.getMetaData();
+      for (int i=1; i<=meta.getColumnCount(); i++) names.add(meta.getColumnName(i));
+      return names;
+    });
+    if (!columns.contains("display_enabled")) {
+      if (Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) c ->
+          c.getMetaData().getDatabaseProductName().equals("MySQL")))) {
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V28__calendar_display.sql")).execute(ds);
+      } else {
+        // H2 does not accept multiple ADD COLUMN clauses in one statement.
+        for (String key : java.util.List.of("actual","periods","fertile","ovulation"))
+          jdbc.execute("ALTER TABLE cycle_setting ADD COLUMN IF NOT EXISTS display_" + key
+              + " BOOLEAN NOT NULL DEFAULT TRUE");
+        jdbc.execute("ALTER TABLE cycle_setting ADD COLUMN IF NOT EXISTS display_enabled BOOLEAN NULL");
+      }
+    }
     boolean legacy = exists("private_cycle");
     boolean pending = exists("private_cycle_v26_pending");
     if (!legacy && !pending) return;
