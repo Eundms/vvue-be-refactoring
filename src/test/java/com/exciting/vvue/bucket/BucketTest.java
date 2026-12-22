@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.*;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.*;
 
+@ActiveProfiles("test")
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create", "spring.jpa.show-sql=false"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({BucketService.class, NotificationStreams.class, StreamCapacity.class})
