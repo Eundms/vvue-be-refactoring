@@ -95,7 +95,7 @@ class CycleControllerTest {
     assertFalse(api(2,20).get().getBody().partner().ovulation().contains("2026-12-20"));
   }
 
-  @Test void automaticMeanManualFallbackAndConsentHold() throws Exception {
+  @Test void automaticLatestManualFallbackAndConsentHold() throws Exception {
     var edit = new CycleController.Edit(1,0,List.of(previous),28,5,3L,only,BOTH);
     api(1,20).update(edit);
     var auto = new CycleController.Edit(1,1,List.of(previous,current),28,5,3L,only,BOTH);
@@ -118,18 +118,18 @@ class CycleControllerTest {
     var controller = api(1,24);
     var mode = new CycleController.Automatic(false,true);
     var a = controller.update(new CycleController.Edit(1,0,List.of(first,previous),32,5,3L,null,mode)).getBody();
-    assertEquals(new CycleController.Period(LocalDate.parse("2027-01-25"),LocalDate.parse("2027-01-30")),
+    assertEquals(new CycleController.Period(LocalDate.parse("2027-01-25"),LocalDate.parse("2027-01-29")),
         a.personal().periods().getFirst());
     var b = controller.update(new CycleController.Edit(1,1,records,32,5,3L,null,mode)).getBody();
     assertEquals(mode,controller.get().getBody().mine().automatic());
-    assertEquals(new CycleController.Period(LocalDate.parse("2027-02-24"),LocalDate.parse("2027-03-01")),
+    assertEquals(new CycleController.Period(LocalDate.parse("2027-02-24"),LocalDate.parse("2027-02-28")),
         b.personal().periods().getFirst());
     var durationOnly = new CycleController.Automatic(true,false);
     var c = controller.update(new CycleController.Edit(1,2,records,28,4,3L,null,durationOnly)).getBody();
     assertEquals(new CycleController.Period(LocalDate.parse("2027-02-22"),LocalDate.parse("2027-02-25")),
         c.personal().periods().getFirst());
     var reset = controller.update(new CycleController.Edit(1,3,records,28,5,3L,null,BOTH)).getBody();
-    assertEquals("2027-02-27",reset.personal().periods().getFirst().end().toString());
+    assertEquals("2027-02-26",reset.personal().periods().getFirst().end().toString());
     assertEquals(BOTH,controller.get().getBody().mine().automatic());
   }
 
@@ -141,15 +141,15 @@ class CycleControllerTest {
     assertEquals("2027-02-17",view.personal().periods().getFirst().end().toString());
   }
 
-  @Test void lastSixAndRoundHalfUp() {
+  @Test void lastSixForSpreadOnly() {
     var records = new java.util.ArrayList<CycleController.Period>();
     var start = LocalDate.of(2026,1,1);
-    for (int days : new int[]{60,28,29,28,29,28,29}) {
+    for (int days : new int[]{60,28,29,28,29,29,28}) {
       records.add(new CycleController.Period(start,start.plusDays(days==28 ? 3 : 4)));
       start = start.plusDays(days);
     }
     records.add(new CycleController.Period(start,null));
-    assertEquals(new CycleHistory(6,6,29,5,28,29),CycleHistory.from(records));
+    assertEquals(new CycleHistory(6,6,28,4,28,29),CycleHistory.from(records));
   }
 
   @Test void variableCyclesAvoidExactOvulationAndEmptyHistoryUsesManualValues() throws Exception {
@@ -158,10 +158,24 @@ class CycleControllerTest {
     var c=new CycleController.Period(LocalDate.parse("2027-01-18"),null);
     var settings=new CycleController.Edit(1,0,List.of(a,b,c),28,5,3L,null,BOTH);
     var result=api(1,22).update(settings).getBody();
-    assertEquals(new CycleHistory(2,2,30,6,25,34),result.history());
+    assertEquals(new CycleHistory(2,2,34,5,25,34),result.history());
     assertTrue(result.personal().ovulation().stream().noneMatch(d -> d.compareTo("2027-01-18")>=0));
-    assertEquals("2027-02-17",result.personal().periods().getFirst().start().toString());
+    assertEquals("2027-02-21",result.personal().periods().getFirst().start().toString());
+    assertEquals("2027-02-25",result.personal().periods().getFirst().end().toString());
+    assertEquals("2027-02-12",result.personal().startRange().start().toString());
+    assertEquals("2027-02-21",result.personal().startRange().end().toString());
+    assertEquals("2027-01-27",result.personal().ovulationRange().start().toString());
+    assertEquals("2027-02-11",result.personal().ovulationRange().end().toString());
+    assertEquals("2027-01-22",result.personal().fertileRange().start().toString());
     fixture(1,22,31);
+    var shared = new CycleController.Share(false,false,true,true);
+    api(1,22).update(new CycleController.Edit(1,1,List.of(a,b,c),28,5,3L,shared,BOTH));
+    var recipient = fixture(2,22,31).partner();
+    assertNull(recipient.startRange());
+    assertNull(recipient.periods());
+    assertNull(recipient.actual());
+    assertEquals(result.personal().ovulationRange(),recipient.ovulationRange());
+    assertEquals(result.personal().fertileRange(),recipient.fertileRange());
     var manual = new CycleController.Plan(c.start(),31,4);
     assertEquals(manual,CycleHistory.from(List.of(c)).apply(manual,BOTH));
     assertFalse(new CycleController.Plan(c.start(),15,4).supportsEstimate());
@@ -416,5 +430,45 @@ class CycleControllerTest {
     assertEquals(409,mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
         .put("/cycle/display").contentType("application/json").content(request))
         .andReturn().getResponse().getStatus());
+  }
+
+  @Test void editingActualDatesRecalculatesOnlyFromTheLastGapAndCompletedDuration() {
+    var first = new CycleController.Period(LocalDate.of(2026,11,26), LocalDate.of(2026,11,28));
+    var started = new CycleController.Period(LocalDate.of(2027,1,22),null);
+    var owner = api(1,31);
+    var old = owner.update(new CycleController.Edit(1,0,List.of(first,previous,started),28,5,3L,null,BOTH)).getBody();
+    assertEquals("2027-02-20",old.personal().periods().getFirst().start().toString());
+    assertEquals(5,old.history().duration());
+    var changed = new CycleController.Period(LocalDate.of(2027,1,24),LocalDate.of(2027,1,30));
+    var next = owner.update(new CycleController.Edit(1,1,List.of(first,previous,changed),28,5,3L,null,BOTH)).getBody();
+    assertEquals(31,next.history().interval());
+    assertEquals(7,next.history().duration());
+    assertEquals(new CycleController.Period(LocalDate.of(2027,2,24),LocalDate.of(2027,3,2)),
+        next.personal().periods().getFirst());
+    assertEquals(changed,owner.get().getBody().mine().records().getLast());
+  }
+
+  @Test void irregularRangeConsentAndHold() {
+    var first = new CycleController.Period(LocalDate.of(2026,11,1),LocalDate.of(2026,11,5));
+    var second = new CycleController.Period(LocalDate.of(2026,11,26),LocalDate.of(2026,11,30));
+    var third = new CycleController.Period(LocalDate.of(2026,12,30),LocalDate.of(2027,1,3));
+    var flags = new CycleController.Share(false,true,false,true);
+    api(1,12).update(new CycleController.Edit(1,0,List.of(first,second,third),28,5,3L,flags,BOTH));
+    var visible = api(2,31).get().getBody().partner();
+    assertNotNull(visible.startRange());
+    assertNotNull(visible.fertileRange());
+    assertNull(visible.ovulationRange());
+    assertNull(visible.actual());
+    var fourth = new CycleController.Period(LocalDate.of(2027,1,31),null);
+    var next = List.of(first,second,third,fourth);
+    api(1,31).update(new CycleController.Edit(1,1,next,28,5,3L,flags,BOTH));
+    assertEquals(visible,api(2,31).get().getBody().partner());
+    assertNotEquals(visible.startRange(),api(1,31).get().getBody().personal().startRange());
+    var ovulationOnly = new CycleController.Share(false,false,true,false);
+    api(1,31).update(new CycleController.Edit(1,2,next,28,5,3L,ovulationOnly,BOTH));
+    var peer = api(2,31).get().getBody().partner();
+    assertNull(peer.startRange());
+    assertNull(peer.fertileRange());
+    assertNotNull(peer.ovulationRange());
   }
 }

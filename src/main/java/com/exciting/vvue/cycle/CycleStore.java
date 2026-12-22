@@ -26,7 +26,7 @@ class CycleStore {
     var dates = records(owner);
     return jdbc.query("""
         SELECT s.*,p.link_id,p.confirmed,p.share_actual,p.share_periods,p.share_ovulation,
-               p.share_fertile,p.held_anchor,p.held_interval,p.held_duration,p.held_variable,p.hold_through
+               p.share_fertile,p.held_anchor,p.held_interval,p.held_duration,p.held_variable,p.held_shortest,p.held_longest,p.hold_through
           FROM cycle_setting s LEFT JOIN cycle_sharing p ON p.owner_id=s.owner_id
          WHERE s.owner_id=?
         """, (rs,i) -> {
@@ -35,7 +35,8 @@ class CycleStore {
           rs.getBoolean("share_ovulation"),rs.getBoolean("share_fertile"));
       var through = rs.getObject("hold_through",LocalDate.class);
       var hold = through == null ? null : new Hold(new Plan(rs.getObject("held_anchor",LocalDate.class),
-          rs.getInt("held_interval"),rs.getInt("held_duration"),rs.getBoolean("held_variable")),through);
+          rs.getInt("held_interval"),rs.getInt("held_duration"),rs.getBoolean("held_variable"),
+          rs.getObject("held_shortest",Integer.class),rs.getObject("held_longest",Integer.class)),through);
       var plan = new Plan(dates.isEmpty() ? null : dates.getLast().start(),
           rs.getInt("interval_days"),rs.getInt("duration_days"));
       return new State(rs.getLong("revision"),dates,plan,link,share,hold,rs.getBoolean("confirmed"),
@@ -126,11 +127,12 @@ class CycleStore {
     var held = state.hold() == null ? null : state.hold().plan();
     jdbc.update("""
         INSERT INTO cycle_sharing(owner_id,link_id,confirmed,share_actual,share_periods,share_ovulation,
-            share_fertile,held_anchor,held_interval,held_duration,held_variable,hold_through)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+            share_fertile,held_anchor,held_interval,held_duration,held_variable,held_shortest,held_longest,hold_through)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         """,owner,state.link(),state.confirmed(),share.actual(),share.periods(),share.ovulation(),
         share.fertile(),held == null ? null : held.anchor(),held == null ? null : held.interval(),
         held == null ? null : held.duration(),held == null ? null : held.variable(),
+        held == null ? null : held.shortest(),held == null ? null : held.longest(),
         held == null ? null : state.hold().through());
   }
 }

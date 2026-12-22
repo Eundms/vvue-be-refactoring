@@ -57,6 +57,21 @@ class CycleSchema {
         jdbc.execute("ALTER TABLE cycle_setting ADD COLUMN IF NOT EXISTS display_enabled BOOLEAN NULL");
       }
     }
+    boolean hasBounds = jdbc.query("SELECT * FROM cycle_sharing WHERE 1=0", rs -> {
+      var meta = rs.getMetaData();
+      for (int i=1; i<=meta.getColumnCount(); i++)
+        if ("held_longest".equalsIgnoreCase(meta.getColumnName(i))) return true;
+      return false;
+    });
+    if (!hasBounds) {
+      if (Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) c ->
+          c.getMetaData().getDatabaseProductName().equals("MySQL")))) {
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V29__calendar_window.sql")).execute(ds);
+      } else {
+        jdbc.execute("ALTER TABLE cycle_sharing ADD COLUMN IF NOT EXISTS held_shortest INT NULL");
+        jdbc.execute("ALTER TABLE cycle_sharing ADD COLUMN IF NOT EXISTS held_longest INT NULL");
+      }
+    }
     boolean legacy = exists("private_cycle");
     boolean pending = exists("private_cycle_v26_pending");
     if (!legacy && !pending) return;

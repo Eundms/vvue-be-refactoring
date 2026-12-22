@@ -28,7 +28,11 @@ public class CycleController {
   record Period(@JsonFormat(shape = JsonFormat.Shape.STRING) LocalDate start,
                 @JsonFormat(shape = JsonFormat.Shape.STRING) LocalDate end) {}
   record Share(boolean actual, boolean periods, boolean ovulation, boolean fertile) {}
-  record Plan(LocalDate anchor, int interval, int duration, boolean variable) {
+  record Plan(LocalDate anchor, int interval, int duration, boolean variable,
+              Integer shortest, Integer longest) {
+    Plan(LocalDate anchor, int interval, int duration, boolean variable) {
+      this(anchor, interval, duration, variable, null, null);
+    }
     Plan(LocalDate anchor, int interval, int duration) {
       this(anchor, interval, duration, false);
     }
@@ -89,7 +93,8 @@ public class CycleController {
     }
   }
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  record Layer(List<Period> actual, List<Period> periods, List<String> ovulation, List<Period> fertile) {}
+  record Layer(List<Period> actual, List<Period> periods, List<String> ovulation, List<Period> fertile,
+               Period startRange, Period ovulationRange, Period fertileRange) {}
   @JsonInclude(JsonInclude.Include.NON_NULL)
   record View(long viewer, Long link, @JsonFormat(shape = JsonFormat.Shape.STRING) LocalDate today, Edit mine, Layer personal, Layer partner, CycleHistory history) {}
   record Pair(Long link, Long peer, boolean canEdit) {}
@@ -137,11 +142,28 @@ public class CycleController {
         if (!estimate.isBefore(first) && !estimate.isAfter(today.plusYears(1))) estimates.add(estimate);
       }
     }
+    // Only the next cycle gets a range. The published plan may be frozen;
+    // never derive its bounds from newer, private records.
+    Period starts = null, ovulation = null, fertile = null;
+    if (plan.anchor != null && !plan.supportsEstimate()) {
+      LocalDate early = plan.anchor.plusDays(plan.shortest == null ? plan.interval : plan.shortest);
+      LocalDate late = plan.anchor.plusDays(plan.longest == null ? plan.interval : plan.longest);
+      if (early.isBefore(late) && !late.isBefore(today)) starts = new Period(early, late);
+      // NHS describes ovulation as typically 10–16 days before the next period.
+      // This envelope is illustrative only. Never extrapolate into a prior cycle.
+      LocalDate first = early.minusDays(16);
+      LocalDate last = late.minusDays(10);
+      if (!first.isBefore(plan.anchor) && !last.isBefore(today.withDayOfMonth(1))) {
+        ovulation = new Period(first, last);
+        fertile = new Period(first.minusDays(5).isBefore(plan.anchor) ? plan.anchor : first.minusDays(5), last);
+      }
+    }
     return new Layer(
         flags.actual ? state.records : null,
         flags.periods ? periods : null,
         flags.ovulation ? estimates.stream().map(LocalDate::toString).toList() : null,
-        flags.fertile ? estimates.stream().map(day -> new Period(day.minusDays(5), day)).toList() : null);
+        flags.fertile ? estimates.stream().map(day -> new Period(day.minusDays(5), day)).toList() : null,
+        flags.periods ? starts : null, flags.ovulation ? ovulation : null, flags.fertile ? fertile : null);
   }
 
   private ResponseEntity<View> view(State state, Pair pair, LocalDate today) {
@@ -178,7 +200,7 @@ public class CycleController {
         (edit.share.actual || edit.share.periods || edit.share.ovulation || edit.share.fertile));
   }
 
-  // Keep the previously published timeline, including its original averages, across repeated edits.
+  // Keep the previously published timeline, including its original bounds, across repeated edits.
   private Hold freeze(State old, Edit edit, Plan plan, LocalDate today) {
     Share before = old.consent(edit.link);
     if (before == null || !before.periods || before.actual || edit.share == null
@@ -229,7 +251,7 @@ public class CycleController {
         old.automatic.interval && edit.interval == old.plan.interval,
         old.automatic.duration && edit.duration == old.plan.duration);
     var history = CycleHistory.from(edit.records);
-    int activeInterval = automatic.interval && history.cycles() > 0 ? history.interval() : plan.interval;
+    int activeInterval = automatic.interval && history.interval() > 0 ? history.interval() : plan.interval;
     // Allow an unchanged override when new records make the estimate unavailable.
     boolean changedDuration = old.plan.duration != plan.duration || old.automatic.duration;
     if (!automatic.duration && plan.duration >= activeInterval

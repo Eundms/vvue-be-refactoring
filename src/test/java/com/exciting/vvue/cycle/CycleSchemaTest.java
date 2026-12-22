@@ -67,6 +67,12 @@ class CycleSchemaTest {
     assertEquals(display,new CycleStore(db).loadDisplay(1));
     assertEquals(s.hold(),store.load(1).hold());
     assertEquals(s.share(),store.load(1).share());
+    var bounds = new CycleController.Plan(LocalDate.parse("2026-12-24"),34,5,true,25,34);
+    var held = new CycleController.Hold(bounds,LocalDate.parse("2027-01-31"));
+    assertTrue(store.save(1,new CycleController.State(9,s.records(),s.plan(),s.link(),
+        s.share(),held,s.confirmed(),s.automatic())));
+    schema.initialize();
+    assertEquals(held,new CycleStore(db).load(1).hold());
     db.update("DELETE FROM user");
     for (String table : new String[]{"cycle_setting","cycle_record","cycle_sharing","private_cycle_v26_backup"})
       assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class));
