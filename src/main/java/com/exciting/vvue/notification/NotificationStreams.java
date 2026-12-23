@@ -52,6 +52,19 @@ public class NotificationStreams {
     }
   }
 
+  @org.springframework.transaction.event.TransactionalEventListener
+  public void bucketChanged(com.exciting.vvue.bucket.BucketService.Changed change) {
+    for (var c : connections) {
+      if (c.userId() != change.first() && c.userId() != change.second()) continue;
+      try {
+        c.emitter().send(SseEmitter.event().name("bucket").data("changed"));
+      } catch (IOException | IllegalStateException error) {
+        connections.remove(c);
+        c.release().run();
+      }
+    }
+  }
+
   private void send(Connection connection, long latest) throws IOException {
     connection.emitter().send(SseEmitter.event().name("inbox").data(Long.toString(latest)));
   }

@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS bucket_item (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  married_id BIGINT NOT NULL,
+  author_id BIGINT NOT NULL,
+  title VARCHAR(120) NOT NULL,
+  completed_on DATE,
+  version BIGINT NOT NULL,
+  CONSTRAINT fk_bucket_married FOREIGN KEY (married_id) REFERENCES married(id) ON DELETE CASCADE
+) DEFAULT CHARSET=utf8mb4;
