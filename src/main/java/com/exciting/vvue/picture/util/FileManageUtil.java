@@ -10,11 +10,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.core.sync.RequestBody;
+import com.exciting.vvue.picture.service.PhotoObjectStore;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Slf4j
 @Component
@@ -25,6 +24,7 @@ public class FileManageUtil {
   private String endpoint;
 
   private final S3Client s3Client;
+  private final PhotoObjectStore store;
   private final com.exciting.vvue.picture.service.PhotoObjectCleanup cleanup;
 
   @Value("${cloud.aws.s3.bucket}")
@@ -43,10 +43,8 @@ public class FileManageUtil {
     try (SanitizedImage image = SanitizedImage.from(multipartFile)) {
       long converted = System.nanoTime();
       cleanup.reserve(keyName, pictureUrl);
-      PutObjectRequest request = PutObjectRequest.builder().bucket(bucketName).key(keyName)
-          .contentType("image/webp").build();
       long writeStarted = System.nanoTime();
-      s3Client.putObject(request, RequestBody.fromFile(image.path()));
+      store.putWebp(keyName, image.path());
       log.info("photo_upload convert_ms={} prepare_write_ms={} object_write_ms={}",
           TimeUnit.NANOSECONDS.toMillis(converted - started),
           TimeUnit.NANOSECONDS.toMillis(writeStarted - converted),
