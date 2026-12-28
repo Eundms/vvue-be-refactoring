@@ -73,3 +73,12 @@ PROD_REDIS_PORT=;
 ## Refactored By
 
 - EunjeongPark(Eundms)
+## 공통 HTTP 로깅 선택 빌드
+
+기본 빌드에는 비공개 라이브러리가 필요하지 않습니다. 공통 로깅을 포함하려면 GitHub Packages 읽기 권한이 있는 계정의 사용자명과 토큰을 환경 변수 `GPR_USER`, `GPR_TOKEN` 또는 사용자 Gradle 속성 `gpr.user`, `gpr.key`로 제공합니다. 저장소에는 인증 정보를 기록하지 않습니다.
+
+```sh
+./gradlew -PvvueLogging=true bootJar
+```
+
+신뢰하는 CI 빌드에서는 `ORG_GRADLE_PROJECT_vvueLogging=true`로 같은 옵션을 설정할 수 있습니다. 외부 PR에는 자격 증명을 제공하지 않습니다. 실행 환경에는 패키지 토큰이 필요하지 않습니다. 런타임에 필터를 끄려면 `VVUE_LOGGING_ENABLED=false`를 설정합니다.

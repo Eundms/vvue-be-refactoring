@@ -3,6 +3,24 @@ rootProject.name = 'vvue'
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        if (providers.gradleProperty("vvueLogging").orNull == "true") {
+            def user = providers.environmentVariable("GPR_USER").orElse(providers.gradleProperty("gpr.user")).orNull
+            def token = providers.environmentVariable("GPR_TOKEN").orElse(providers.gradleProperty("gpr.key"))
+            if (!user || !token.orNull) throw new GradleException("Set GPR_USER and GPR_TOKEN for VVUE Logging")
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        name = "VvuePlatform"
+                        url = uri("https://maven.pkg.github.com/eundms/vvue-platform")
+                        credentials {
+                            username = user
+                            password = token.get()
+                        }
+                    }
+                }
+                filter { includeGroup "io.vvue.platform" }
+            }
+        }
         mavenCentral()
 
         // Nexus Private Repository

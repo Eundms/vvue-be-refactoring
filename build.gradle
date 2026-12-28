@@ -27,6 +27,10 @@ dependencyManagement {
 //}
 
 dependencies {
+    if (providers.gradleProperty("vvueLogging").orNull == "true") {
+        implementation 'io.vvue.platform:vvue-logging-spring-boot-starter:0.1.0'
+    }
+
     implementation('nl.martijndwars:web-push:5.1.2') { transitive = false }
     implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
     implementation 'org.bitbucket.b_c:jose4j:0.9.7'
