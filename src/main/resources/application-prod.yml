@@ -38,7 +38,7 @@ logging:
 
 spring:
   application:
-    name: monitoring
+    name: vvue-api
 
 management:
   endpoint:
